@@ -1050,7 +1050,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbxw_n3axeSzY4PYs-tAUrNp4zNXBTpbKZGXxNcLf9j5rsucdv-AacWLXZ2EkqWwlOIk/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzGGMLK-Byrg-ceTJ9tKB0ppQdy2ZoGN7ihhUHn2uBtS9wa0kUvY_u09YAag1XGwd_S/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -3174,7 +3174,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-11-25-sv11";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-01-sv12";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
@@ -3547,7 +3547,8 @@
      not switchable; Database Creation has its own switch next door. */
   const SEC_PARTS = [
     { k: 'secAsk',    t: 'Product & Features', d: 'Products, features aur price ke sawal.' },
-    { k: 'secManual', t: 'User Manual',        d: 'Machine ki guide, padhne aur search karne ke liye.' }
+    { k: 'secManual', t: 'User Manual',        d: 'Machine ki guide, padhne aur search karne ke liye.' },
+    { k: 'secReport', t: 'Report Dashboard',   d: 'Bill data file upload kar ke sales, item, tax aur counter reports.' }
   ];
 
   function secRender(cfg) {
