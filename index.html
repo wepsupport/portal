@@ -1447,6 +1447,109 @@
     .ask-dots span { display:inline-block; width:7px; height:7px; margin-right:3px; border-radius:50%; background:#9aa7b8; animation:askb 1.1s infinite; }
     .ask-dots span:nth-child(2){animation-delay:.18s} .ask-dots span:nth-child(3){animation-delay:.36s}
     @keyframes askb { 0%,60%,100%{opacity:.3;transform:translateY(0)} 30%{opacity:1;transform:translateY(-4px)} }
+
+    /* ---------- Report dashboard ----------------------------------------- */
+    .rp-lede { background:#f4f8ff; border:1px solid #d9e6fb; border-radius:13px;
+               padding:14px 16px; font-size:13.5px; line-height:1.6; color:#33465f; margin-bottom:16px; }
+    .rp-lede b { color:#0b63ce; }
+
+    /* the short film: printer on the left, the words beside it */
+    .rp-film { display:grid; grid-template-columns:minmax(0,420px) 1fr; gap:22px;
+               background:#fff; border:1px solid #e3e8ef; border-radius:15px; padding:18px; }
+    .rp-stage { position:relative; width:100%; aspect-ratio:4/3; background:#f7f9fc;
+                border-radius:12px; overflow:hidden; }
+    .rp-stage svg { position:absolute; inset:0; width:100%; height:100%; }
+    .rp-lcd { position:absolute; left:24%; top:28%; width:52%; height:28%;
+              background:#07281f; border-radius:3px; padding:4% 4.5%; box-sizing:border-box;
+              font-family:'Courier New', monospace; color:#7cf3b4; font-size:clamp(7px, 2.6cqw, 11px);
+              line-height:1.5; letter-spacing:.3px; overflow:hidden; }
+    .rp-film .rp-stage { container-type:inline-size; }
+    .rp-lcd.off { background:#111c18; color:#1d3029; }
+    .rp-lcd .pick { background:#7cf3b4; color:#07281f; }
+    .rp-lcd .bar { display:block; margin-top:3px; height:5px; background:#13503c; border-radius:2px; overflow:hidden; }
+    .rp-lcd .bar i { display:block; height:100%; background:#7cf3b4; width:0; transition:width .9s linear; }
+    .rp-drive { position:absolute; width:17%; height:7.5%; left:100%; top:41%;
+                transition:left .9s cubic-bezier(.4,0,.2,1); }
+    .rp-drive svg { position:absolute; inset:0; width:100%; height:100%; }
+    .rp-tap { position:absolute; width:9%; aspect-ratio:1; border-radius:50%;
+              border:2px solid #0b63ce; opacity:0; pointer-events:none; }
+    .rp-tap.go { animation:rptap .7s ease-out; }
+    @keyframes rptap { 0%{opacity:.9; transform:scale(.4)} 100%{opacity:0; transform:scale(1.5)} }
+    .rp-out { position:absolute; right:4%; bottom:5%; width:40%; opacity:0;
+              transform:translateY(8px); transition:opacity .45s, transform .45s; }
+    .rp-out.on { opacity:1; transform:none; }
+    .rp-steps { display:flex; flex-direction:column; gap:7px; }
+    .rp-step { display:flex; gap:10px; align-items:flex-start; padding:9px 11px; border-radius:10px;
+               border:1px solid transparent; font-size:13px; line-height:1.55; color:#5a6b85;
+               transition:background .25s, color .25s, border-color .25s; }
+    .rp-step i.n { flex:none; width:21px; height:21px; border-radius:50%; background:#e8edf5; color:#5a6b85;
+                   font-style:normal; font-size:11.5px; font-weight:700; display:flex;
+                   align-items:center; justify-content:center; margin-top:1px; }
+    .rp-step.on { background:#eef4ff; border-color:#cfe0f8; color:#1d2b3e; font-weight:600; }
+    .rp-step.on i.n { background:#0b63ce; color:#fff; }
+    .rp-step.done i.n { background:#00b894; color:#fff; }
+    .rp-film-bar { display:flex; align-items:center; gap:10px; margin-top:10px; }
+    .rp-film-bar button { border:1px solid #d8dee7; background:#fff; border-radius:9px;
+                          padding:6px 13px; font-size:12.5px; cursor:pointer; color:#33465f; }
+    .rp-film-bar button:hover { border-color:#0b63ce; color:#0b63ce; }
+    @media (max-width: 760px) { .rp-film { grid-template-columns:1fr; } }
+
+    /* upload */
+    .rp-up { margin-top:18px; border:2px dashed #c7d6ea; border-radius:15px; background:#fbfdff;
+             padding:26px 18px; text-align:center; }
+    .rp-up.hot { border-color:#0b63ce; background:#f1f7ff; }
+    .rp-up h4 { margin:0 0 5px; font-size:15.5px; color:#1d2b3e; }
+    .rp-up p { margin:0 0 14px; font-size:12.8px; color:#6b7a90; line-height:1.6; }
+    .rp-up button { background:#0b63ce; color:#fff; border:none; border-radius:11px;
+                    padding:11px 22px; font-size:14px; cursor:pointer; }
+
+    /* numbers */
+    .rp-kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px,1fr)); gap:11px; margin-bottom:16px; }
+    .rp-kpi { background:#fff; border:1px solid #e3e8ef; border-radius:13px; padding:13px 15px; }
+    .rp-kpi span { display:block; font-size:11.5px; color:#7b8798; letter-spacing:.2px; margin-bottom:5px; }
+    .rp-kpi b { display:block; font-size:21px; font-weight:700; color:#1d2b3e; letter-spacing:-.3px; }
+    .rp-kpi em { display:block; font-style:normal; font-size:11.5px; color:#8c97a8; margin-top:3px; }
+
+    .rp-filters { display:flex; flex-wrap:wrap; gap:9px; align-items:flex-end; margin-bottom:16px;
+                  background:#fff; border:1px solid #e3e8ef; border-radius:13px; padding:12px 14px; }
+    .rp-filters label { font-size:11.5px; color:#7b8798; display:block; margin-bottom:4px; }
+    .rp-filters input, .rp-filters select { border:1px solid #d8dee7; border-radius:9px;
+                  padding:7px 10px; font-size:13px; font-family:inherit; color:#1d2b3e; }
+    .rp-filters .sp { flex:1; }
+    .rp-filters button { border:1px solid #d8dee7; background:#fff; border-radius:9px;
+                         padding:7px 13px; font-size:12.5px; cursor:pointer; color:#33465f; }
+    .rp-filters button:hover { border-color:#0b63ce; color:#0b63ce; }
+
+    .rp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px,1fr)); gap:13px; }
+    .rp-card { background:#fff; border:1px solid #e3e8ef; border-radius:13px; padding:14px 15px 10px; }
+    .rp-card h5 { margin:0 0 2px; font-size:13.5px; color:#1d2b3e; }
+    .rp-card p.sub { margin:0 0 10px; font-size:11.5px; color:#8c97a8; line-height:1.5; }
+    .rp-svg { width:100%; height:auto; display:block; }
+    .rp-bar rect:nth-child(2), .rp-bar rect { transition:opacity .15s; }
+    .rp-bar:hover rect, .rp-bar:focus rect { opacity:.78; }
+    .rp-bar { cursor:default; outline:none; }
+    .rp-bar:focus-visible rect:last-of-type { stroke:#1d2b3e; stroke-width:.4; }
+    .rp-none { font-size:12.5px; color:#8c97a8; padding:16px 0; text-align:center; }
+    .rp-key { display:flex; flex-wrap:wrap; gap:11px; margin-top:7px; font-size:11.5px; color:#5a6b85; }
+    .rp-key i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:5px; }
+    .rp-tip { position:fixed; z-index:4000; transform:translate(-50%,-100%); background:#1d2b3e;
+              color:#fff; font-size:12px; padding:6px 9px; border-radius:7px; pointer-events:none;
+              opacity:0; transition:opacity .12s; white-space:nowrap; max-width:260px; }
+    .rp-tip.on { opacity:1; }
+
+    .rp-tabs { display:flex; flex-wrap:wrap; gap:7px; margin:18px 0 11px; }
+    .rp-tab { border:1px solid #dfe4ec; background:#fff; border-radius:9px; padding:7px 14px;
+              font-size:13px; cursor:pointer; color:#5a6b85; }
+    .rp-tab.on { background:#0b63ce; border-color:#0b63ce; color:#fff; font-weight:600; }
+    .rp-tblwrap { background:#fff; border:1px solid #e3e8ef; border-radius:13px; overflow:auto; }
+    table.rp-tbl { width:100%; border-collapse:collapse; font-size:12.8px; }
+    table.rp-tbl th { background:#f6f8fb; text-align:left; padding:9px 12px; font-size:11.5px;
+                      color:#5a6b85; white-space:nowrap; cursor:pointer; border-bottom:1px solid #e8edf3; }
+    table.rp-tbl th.num, table.rp-tbl td.num { text-align:right; }
+    table.rp-tbl th:hover { color:#0b63ce; }
+    table.rp-tbl td { padding:9px 12px; border-bottom:1px solid #f1f4f8; color:#2d3f57; white-space:nowrap; }
+    table.rp-tbl tbody tr:hover td { background:#f8fbff; }
+    table.rp-tbl tfoot td { font-weight:700; background:#f6f8fb; border-top:1px solid #e3e8ef; }
     .ask-foot { font-size:11px; color:#8b97a8; text-align:center; margin-top:12px; line-height:1.6; }
   </style>
 </head>
@@ -1734,7 +1837,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbxw_n3axeSzY4PYs-tAUrNp4zNXBTpbKZGXxNcLf9j5rsucdv-AacWLXZ2EkqWwlOIk/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzGGMLK-Byrg-ceTJ9tKB0ppQdy2ZoGN7ihhUHn2uBtS9wa0kUvY_u09YAag1XGwd_S/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -2183,6 +2286,562 @@
           <div class="db-grid">${bpModelTiles(id, model)}</div>`, () => openBpModel(id, model));
     }
 
+
+    /* ---------- Sales reports ----------------------------------------------
+       The billing machine can write its whole bill register to a pendrive as
+       BIL000.CSV. That file is the shop's sales history, and until now it was
+       something a customer opened in Excel and squinted at. Here it is read
+       and turned into the numbers and pictures a shopkeeper actually wants:
+       what sold, when, to which counter, and how much tax is owed.
+
+       The file is not a table. It is one block per bill - a heading, a date
+       line, a counter line, a column row, the item lines, then two total
+       lines - repeated. So it is walked block by block rather than parsed as
+       a grid. Every bill's own TOTAL AMOUNT is used to check the reading. */
+
+    let RP = null;                       /* the parsed register */
+    let rpFrom = '', rpTo = '', rpUdf = '', rpSort = { k: 'net', dir: -1 };
+
+    const rpNum = v => {
+        const n = Number(String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''));
+        return isFinite(n) ? n : 0;
+    };
+    const rpCells = l => String(l).split(',').map(c => c.trim());
+
+    /* dd/mm/yy as the machine writes it -> a sortable yyyy-mm-dd */
+    function rpDate(s) {
+        const m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+        if(!m) return '';
+        let y = m[3].length === 2 ? '20' + m[3] : m[3];
+        return y + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    }
+    const rpShowDate = iso => {
+        const p = String(iso || '').split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0].slice(2) : (iso || '');
+    };
+    /* the machine pads a single-digit minute with a NUL, so 15:6 means 15:06 */
+    function rpHour(s) {
+        const m = String(s || '').match(/(\d{1,2})\s*:\s*(\d{1,2})/);
+        return m ? Math.max(0, Math.min(23, parseInt(m[1], 10))) : -1;
+    }
+    const rpTime = s => {
+        const m = String(s || '').match(/(\d{1,2})\s*:\s*(\d{1,2})/);
+        return m ? ('0' + m[1]).slice(-2) + ':' + ('0' + m[2]).slice(-2) : '';
+    };
+
+    function rpParse(text) {
+        const lines = String(text).replace(/\0/g, '').split(/\r?\n/);
+        const bills = [];
+        let b = null, inItems = false;
+
+        for(let i = 0; i < lines.length; i++) {
+            const c = rpCells(lines[i]);
+            const head = (c[0] || '').toUpperCase();
+
+            if(head === 'INVOICE NO:' || head === 'BILL NO:') {
+                b = { no: c[1] || String(bills.length + 1), items: [],
+                      date: '', time: '', udf: '', payable: 0 };
+                bills.push(b); inItems = false; continue;
+            }
+            if(!b) continue;
+
+            if(head === 'DATE:') {
+                b.date = rpDate(c[1]);
+                const t = c.map(x => x.toUpperCase()).indexOf('TIME:');
+                if(t >= 0) { b.time = rpTime(c[t + 1]); b.hour = rpHour(c[t + 1]); }
+                continue;
+            }
+            if(head.indexOf('UDF') === 0) { b.udf = c[1] || ''; continue; }
+            if(head === 'SI' || head === 'SL' || head === 'S.NO') { inItems = true; continue; }
+            if(head === 'TOTAL') { inItems = false; continue; }
+            if(head === 'TOTAL AMOUNT') {
+                const last = c.filter(x => x !== '').pop();
+                b.payable = rpNum(last);
+                continue;
+            }
+            if(inItems && c[0] && /^\d+$/.test(c[0]) && c[1]) {
+                const it = {
+                    name: c[1] || '(no name)', hsn: c[2] || '',
+                    qty: rpNum(c[3]), mrp: rpNum(c[4]), wsp: rpNum(c[5]), rate: rpNum(c[6]),
+                    discPc: rpNum(c[7]), disc: rpNum(c[8]), taxPc: rpNum(c[9]),
+                    taxable: rpNum(c[10]), igst: rpNum(c[11]), cgst: rpNum(c[12]),
+                    sgst: rpNum(c[13]), cess: rpNum(c[14]), gross: rpNum(c[15])
+                };
+                it.tax = it.igst + it.cgst + it.sgst;
+                it.net = it.taxable + it.tax + it.cess;
+                it.bill = b.no; it.date = b.date; it.udf = b.udf; it.hour = b.hour;
+                b.items.push(it);
+            }
+        }
+
+        const kept = bills.filter(x => x.items.length);
+        if(!kept.length) return null;
+
+        /* Check the reading against the machine's own figure for each bill. */
+        let off = 0;
+        kept.forEach(x => {
+            x.net = x.items.reduce((s, it) => s + it.net, 0);
+            x.qty = x.items.reduce((s, it) => s + it.qty, 0);
+            x.gross = x.items.reduce((s, it) => s + it.gross, 0);
+            x.disc = x.items.reduce((s, it) => s + it.disc, 0);
+            x.tax = x.items.reduce((s, it) => s + it.tax, 0);
+            x.cess = x.items.reduce((s, it) => s + it.cess, 0);
+            if(x.payable && Math.abs(x.net - x.payable) > 0.05) off++;
+            if(!x.payable) x.payable = x.net;
+        });
+
+        const items = kept.reduce((a, x) => a.concat(x.items), []);
+        const dates = kept.map(x => x.date).filter(d => d).sort();
+        return {
+            bills: kept, items: items, mismatched: off,
+            from: dates[0] || '', to: dates[dates.length - 1] || '',
+            udfs: [...new Set(kept.map(x => x.udf).filter(u => u))]
+                  .sort((a, b) => rpNum(a) - rpNum(b))
+        };
+    }
+
+    /* What the filters leave behind. Every number on the page comes from here. */
+    function rpView() {
+        if(!RP) return { bills: [], items: [] };
+        const bills = RP.bills.filter(b =>
+            (!rpFrom || !b.date || b.date >= rpFrom) &&
+            (!rpTo   || !b.date || b.date <= rpTo) &&
+            (!rpUdf  || b.udf === rpUdf));
+        return { bills: bills, items: bills.reduce((a, b) => a.concat(b.items), []) };
+    }
+
+    const rpMoney = n => '₹' + (Math.round(n * 100) / 100)
+        .toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const rpShort = n => Math.abs(n) >= 1e7 ? '₹' + (n / 1e7).toFixed(2) + ' Cr'
+                       : Math.abs(n) >= 1e5 ? '₹' + (n / 1e5).toFixed(2) + ' L'
+                       : Math.abs(n) >= 1000 ? '₹' + (n / 1000).toFixed(1) + 'k'
+                       : '₹' + Math.round(n);
+    const rpQty = n => (Math.round(n * 100) / 100).toLocaleString('en-IN');
+
+
+    /* ---------- The pictures ------------------------------------------------
+       Drawn as plain SVG: no chart library to load, so this works with no
+       network and stays crisp at any size. One colour where there is one
+       thing being measured; the four-colour set only appears on the tax
+       split, where the four taxes are genuinely different things. The hues
+       were checked for colour-blind separation before use, and because three
+       of them sit under 3:1 on white every bar also carries its value in
+       words and every chart has a table under it. */
+
+    const RP_C = ['#257de0', '#f47230', '#00b894', '#f2a600'];
+    const RP_INK = '#5a6b85', RP_GRID = '#eef2f7';
+
+    const rpEsc = s => escapeAsk(String(s == null ? '' : s));
+
+    /* Nice round numbers up the axis rather than whatever the maximum is. */
+    function rpTicks(max, want) {
+        if(!(max > 0)) return [0, 1];
+        const raw = max / (want || 4);
+        const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+        const step = [1, 2, 2.5, 5, 10].filter(s => s * mag >= raw)[0] * mag;
+        const out = [];
+        for(let v = 0; v <= max + step * 0.001; v += step) out.push(v);
+        if(out[out.length - 1] < max) out.push(out[out.length - 1] + step);
+        return out;
+    }
+
+    /* A column chart. rows: [{k, v, t}] - key, value, tooltip. */
+    function rpBars(id, rows, opt) {
+        opt = opt || {};
+        if(!rows.length) return '<div class="rp-none">Nothing to show here yet.</div>';
+        const W = 100, H = opt.h || 46;              /* a viewBox, not pixels */
+        const padL = opt.padL || 11, padB = 7, padT = 5;
+        const max = Math.max.apply(null, rows.map(r => r.v).concat([0]));
+        const ticks = rpTicks(max, 4);
+        const top = ticks[ticks.length - 1] || 1;
+        const plotW = W - padL - 1, plotH = H - padB - padT;
+        const bw = plotW / rows.length;
+        const barW = Math.max(0.8, Math.min(bw * 0.62, 7));
+        const fmt = opt.money ? rpShort : rpQty;
+
+        const grid = ticks.map(t => {
+            const y = padT + plotH - (t / top) * plotH;
+            return `<line x1="${padL}" y1="${y.toFixed(2)}" x2="${W - 1}" y2="${y.toFixed(2)}"
+                      stroke="${RP_GRID}" stroke-width=".25"/>
+                    <text x="${padL - 1.5}" y="${(y + 1).toFixed(2)}" text-anchor="end"
+                      font-size="2.4" fill="${RP_INK}">${rpEsc(fmt(t))}</text>`;
+        }).join('');
+
+        const bars = rows.map((r, i) => {
+            const h = max > 0 ? (r.v / top) * plotH : 0;
+            const x = padL + bw * i + (bw - barW) / 2;
+            const y = padT + plotH - h;
+            const lab = rows.length <= 14 ? `<text x="${(x + barW / 2).toFixed(2)}" y="${(y - 1).toFixed(2)}"
+                   text-anchor="middle" font-size="2.3" font-weight="700"
+                   fill="#2d3f57">${rpEsc(fmt(r.v))}</text>` : '';
+            return `<g class="rp-bar" tabindex="0" data-tip="${rpEsc(r.t || (r.k + ' — ' + fmt(r.v)))}">
+                      <rect x="${(padL + bw * i).toFixed(2)}" y="${padT}" width="${bw.toFixed(2)}"
+                            height="${plotH}" fill="transparent"/>
+                      <rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${barW.toFixed(2)}"
+                            height="${Math.max(0.4, h).toFixed(2)}" rx="0.7"
+                            fill="${opt.colour || RP_C[0]}"/>
+                      ${lab}
+                    </g>`;
+        }).join('');
+
+        const every = Math.ceil(rows.length / 12);
+        const labels = rows.map((r, i) => (i % every) ? '' :
+            `<text x="${(padL + bw * i + bw / 2).toFixed(2)}" y="${H - 2}" text-anchor="middle"
+               font-size="2.4" fill="${RP_INK}">${rpEsc(r.k)}</text>`).join('');
+
+        return `<svg class="rp-svg" id="${id}" viewBox="0 0 ${W} ${H}" role="img"
+                     aria-label="${rpEsc(opt.alt || '')}">
+                  ${grid}<line x1="${padL}" y1="${padT + plotH}" x2="${W - 1}" y2="${padT + plotH}"
+                     stroke="#dbe3ee" stroke-width=".3"/>${bars}${labels}
+                </svg>`;
+    }
+
+    /* A horizontal bar chart, for names too long to stand under a column. */
+    function rpRowBars(id, rows, opt) {
+        opt = opt || {};
+        if(!rows.length) return '<div class="rp-none">Nothing to show here yet.</div>';
+        const W = 100, rowH = 7.2, H = rows.length * rowH + 3;
+        const padL = opt.padL || 34;
+        const max = Math.max.apply(null, rows.map(r => r.v).concat([0]));
+        const fmt = opt.money ? rpShort : rpQty;
+        const body = rows.map((r, i) => {
+            const y = 1.5 + i * rowH;
+            const w = max > 0 ? (r.v / max) * (W - padL - 15) : 0;
+            return `<g class="rp-bar" tabindex="0" data-tip="${rpEsc(r.t || (r.k + ' — ' + fmt(r.v)))}">
+                      <rect x="0" y="${y.toFixed(2)}" width="${W}" height="${rowH - 0.8}" fill="transparent"/>
+                      <text x="${padL - 2}" y="${(y + 3.6).toFixed(2)}" text-anchor="end" font-size="2.6"
+                            fill="#2d3f57">${rpEsc(r.k.length > 22 ? r.k.slice(0, 21) + '…' : r.k)}</text>
+                      <rect x="${padL}" y="${(y + 1).toFixed(2)}" width="${Math.max(0.5, w).toFixed(2)}"
+                            height="${(rowH - 2.8).toFixed(2)}" rx="0.7" fill="${opt.colour || RP_C[0]}"/>
+                      <text x="${(padL + w + 1.5).toFixed(2)}" y="${(y + 3.6).toFixed(2)}" font-size="2.5"
+                            font-weight="700" fill="#2d3f57">${rpEsc(fmt(r.v))}</text>
+                    </g>`;
+        }).join('');
+        return `<svg class="rp-svg" id="${id}" viewBox="0 0 ${W} ${H.toFixed(1)}" role="img"
+                     aria-label="${rpEsc(opt.alt || '')}">${body}</svg>`;
+    }
+
+    /* Grouped columns - used once, for the four taxes side by side. */
+    function rpGroup(id, groups, series, opt) {
+        opt = opt || {};
+        const W = 100, H = 46, padL = 11, padB = 7, padT = 5;
+        const flat = groups.reduce((a, g) => a.concat(g.v), []);
+        const max = Math.max.apply(null, flat.concat([0]));
+        const ticks = rpTicks(max, 4), top = ticks[ticks.length - 1] || 1;
+        const plotW = W - padL - 1, plotH = H - padB - padT;
+        const gw = plotW / groups.length;
+        const bw = Math.min((gw * 0.72) / series.length, 5);
+
+        const grid = ticks.map(t => {
+            const y = padT + plotH - (t / top) * plotH;
+            return `<line x1="${padL}" y1="${y.toFixed(2)}" x2="${W - 1}" y2="${y.toFixed(2)}"
+                      stroke="${RP_GRID}" stroke-width=".25"/>
+                    <text x="${padL - 1.5}" y="${(y + 1).toFixed(2)}" text-anchor="end"
+                      font-size="2.4" fill="${RP_INK}">${rpEsc(rpShort(t))}</text>`;
+        }).join('');
+
+        const bars = groups.map((g, gi) => {
+            const x0 = padL + gw * gi + (gw - bw * series.length - (series.length - 1) * 0.4) / 2;
+            return g.v.map((v, si) => {
+                const h = max > 0 ? (v / top) * plotH : 0;
+                const x = x0 + si * (bw + 0.4);
+                return `<g class="rp-bar" tabindex="0"
+                           data-tip="${rpEsc(g.k + ' · ' + series[si] + ' — ' + rpMoney(v))}">
+                          <rect x="${x.toFixed(2)}" y="${(padT + plotH - h).toFixed(2)}"
+                                width="${bw.toFixed(2)}" height="${Math.max(0.4, h).toFixed(2)}"
+                                rx="0.7" fill="${RP_C[si % RP_C.length]}"/>
+                        </g>`;
+            }).join('');
+        }).join('');
+
+        const labels = groups.map((g, gi) =>
+            `<text x="${(padL + gw * gi + gw / 2).toFixed(2)}" y="${H - 2}" text-anchor="middle"
+               font-size="2.4" fill="${RP_INK}">${rpEsc(g.k)}</text>`).join('');
+
+        return `<svg class="rp-svg" id="${id}" viewBox="0 0 ${W} ${H}" role="img"
+                     aria-label="${rpEsc(opt.alt || '')}">
+                  ${grid}<line x1="${padL}" y1="${padT + plotH}" x2="${W - 1}" y2="${padT + plotH}"
+                    stroke="#dbe3ee" stroke-width=".3"/>${bars}${labels}
+                </svg>`;
+    }
+
+    const rpLegend = names => `<div class="rp-key">` + names.map((n, i) =>
+        `<span><i style="background:${RP_C[i % RP_C.length]}"></i>${rpEsc(n)}</span>`).join('') + `</div>`;
+
+    /* One tooltip element, moved about - a tooltip per bar would be hundreds. */
+    function rpHover(root) {
+        let tip = document.getElementById('rpTip');
+        if(!tip) {
+            tip = document.createElement('div');
+            tip.id = 'rpTip'; tip.className = 'rp-tip';
+            document.body.appendChild(tip);
+        }
+        const show = (e, el) => {
+            tip.textContent = el.dataset.tip || '';
+            tip.classList.add('on');
+            const r = el.getBoundingClientRect();
+            const x = (e && e.clientX != null ? e.clientX : r.left + r.width / 2);
+            tip.style.left = Math.max(8, Math.min(window.innerWidth - 8, x)) + 'px';
+            tip.style.top = (r.top - 8) + 'px';
+        };
+        const hide = () => tip.classList.remove('on');
+        root.querySelectorAll('.rp-bar').forEach(el => {
+            el.onmousemove = e => show(e, el);
+            el.onmouseleave = hide;
+            el.onfocus = () => show(null, el);
+            el.onblur = hide;
+        });
+        document.addEventListener('scroll', hide, { passive: true, once: true });
+    }
+
+
+    /* ---------- Getting the file off the machine ---------------------------
+       The export lives behind four menus on the printer, and the customer is
+       standing at the counter with the machine in front of them. So the
+       steps are played rather than listed: the pendrive goes in, the screen
+       lights up, each menu is chosen, and the file lands on a laptop. The
+       words run beside the picture for whoever would rather read. */
+
+    const RP_STEPS = [
+        ['Put the pendrive into the printer',
+         'Use the USB socket on the side of the machine.'],
+        ['Switch the machine on and press YES',
+         'It asks about the pendrive as it starts. Press YES.'],
+        ['Choose MACHINE TO PENDRIVE',
+         'That copies from the printer onto your pendrive.'],
+        ['Report → Summary Report → Bill Data',
+         'In the Report menu open Summary Report and pick Bill Data, then export.'],
+        ['Bring the pendrive here and upload',
+         'Plug it into a laptop or phone and upload the BIL file below.']
+    ];
+
+    const RP_PRINTER = `
+      <svg viewBox="0 0 200 150" aria-hidden="true">
+        <ellipse cx="100" cy="137" rx="74" ry="6" fill="#e4eaf2"/>
+        <rect x="62" y="12" width="76" height="12" rx="3" fill="#cfd8e4"/>
+        <rect x="68" y="16" width="64" height="6" rx="2" fill="#f2f5f9"/>
+        <rect x="30" y="22" width="140" height="108" rx="11" fill="#38475c"/>
+        <rect x="36" y="28" width="128" height="96" rx="8" fill="#47586f"/>
+        <rect x="46" y="40" width="108" height="46" rx="4" fill="#223042"/>
+        <g fill="#5e7089">
+          <rect x="52" y="94" width="18" height="11" rx="3"/><rect x="76" y="94" width="18" height="11" rx="3"/>
+          <rect x="100" y="94" width="18" height="11" rx="3"/><rect x="124" y="94" width="18" height="11" rx="3"/>
+          <rect x="52" y="109" width="18" height="11" rx="3"/><rect x="76" y="109" width="18" height="11" rx="3"/>
+          <rect x="100" y="109" width="18" height="11" rx="3"/>
+        </g>
+        <rect x="124" y="109" width="18" height="11" rx="3" fill="#00b894"/>
+        <rect x="170" y="58" width="12" height="16" rx="2" fill="#223042"/>
+        <rect x="173" y="62" width="6" height="8" rx="1" fill="#47586f"/>
+      </svg>`;
+
+    const RP_DRIVE = `
+      <svg viewBox="0 0 60 26" aria-hidden="true">
+        <rect x="0" y="4" width="16" height="18" rx="2" fill="#aab6c6"/>
+        <rect x="14" y="0" width="46" height="26" rx="5" fill="#2d3f57"/>
+        <rect x="24" y="9" width="26" height="8" rx="2" fill="#4a6079"/>
+      </svg>`;
+
+    const RP_LAPTOP = `
+      <svg viewBox="0 0 90 56" aria-hidden="true">
+        <rect x="9" y="2" width="72" height="44" rx="4" fill="#38475c"/>
+        <rect x="14" y="7" width="62" height="34" rx="2" fill="#eef4ff"/>
+        <rect x="20" y="13" width="30" height="4" rx="2" fill="#0b63ce"/>
+        <rect x="20" y="21" width="50" height="3" rx="1.5" fill="#c3d5ee"/>
+        <rect x="20" y="28" width="42" height="3" rx="1.5" fill="#c3d5ee"/>
+        <rect x="2" y="46" width="86" height="7" rx="3" fill="#2d3f57"/>
+      </svg>`;
+
+    let rpFilmT = [];
+    const rpStop = () => { rpFilmT.forEach(clearTimeout); rpFilmT = []; };
+    const rpAt = (ms, fn) => rpFilmT.push(setTimeout(fn, ms));
+
+    function rpFilmHtml() {
+        return `
+        <div class="rp-film">
+          <div>
+            <div class="rp-stage" id="rpStage">
+              ${RP_PRINTER}
+              <div class="rp-lcd off" id="rpLcd"></div>
+              <div class="rp-drive" id="rpDrive">${RP_DRIVE}</div>
+              <div class="rp-tap" id="rpTap" style="left:62%; top:72%;"></div>
+              <div class="rp-out" id="rpOut">${RP_LAPTOP}</div>
+            </div>
+            <div class="rp-film-bar">
+              <button type="button" onclick="rpFilmPlay()"><i class="fa-solid fa-rotate-right"></i> Play again</button>
+              <span style="font-size:11.5px; color:#8c97a8;">Five steps, about half a minute.</span>
+            </div>
+          </div>
+          <div class="rp-steps" id="rpSteps">
+            ${RP_STEPS.map((s, i) => `
+              <div class="rp-step" id="rpStep${i}">
+                <i class="n">${i + 1}</i>
+                <div><b>${escapeAsk(s[0])}</b><br><span>${escapeAsk(s[1])}</span></div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function rpMark(n) {
+        for(let i = 0; i < RP_STEPS.length; i++) {
+            const el = document.getElementById('rpStep' + i);
+            if(!el) continue;
+            el.className = 'rp-step' + (i === n ? ' on' : i < n ? ' done' : '');
+        }
+    }
+    function rpLcd(html, off) {
+        const el = document.getElementById('rpLcd');
+        if(!el) return;
+        el.className = 'rp-lcd' + (off ? ' off' : '');
+        el.innerHTML = html || '';
+    }
+    function rpTapAt(x, y) {
+        const el = document.getElementById('rpTap');
+        if(!el) return;
+        el.style.left = x; el.style.top = y;
+        el.classList.remove('go');
+        void el.offsetWidth;
+        el.classList.add('go');
+    }
+    const rpDriveTo = pos => {
+        const el = document.getElementById('rpDrive');
+        if(el) el.style.left = pos;
+    };
+
+    function rpFilmPlay() {
+        rpStop();
+        if(!document.getElementById('rpStage')) return;
+        const out = document.getElementById('rpOut');
+        if(out) out.classList.remove('on');
+        rpMark(-1); rpLcd('', true); rpDriveTo('100%');
+
+        /* 1 - the pendrive goes in */
+        rpAt(400,  () => { rpMark(0); rpDriveTo('82%'); });
+        rpAt(1500, () => rpTapAt('84%', '40%'));
+
+        /* 2 - switch on, the machine asks, press YES */
+        rpAt(2300, () => { rpMark(1); rpLcd('WEP BILLING<br>STARTING...'); });
+        rpAt(3300, () => rpLcd('PENDRIVE FOUND<br>CONTINUE ?<br><span class="pick">YES</span> &nbsp; NO'));
+        rpAt(4300, () => rpTapAt('58%', '72%'));
+        rpAt(4600, () => rpLcd('PENDRIVE FOUND<br>CONTINUE ?<br><span class="pick">YES</span>'));
+
+        /* 3 - which way the data goes */
+        rpAt(5400, () => { rpMark(2);
+            rpLcd('PENDRIVE MENU<br><span class="pick">1 MACHINE&gt;PENDRIVE</span><br>2 PENDRIVE&gt;MACHINE'); });
+        rpAt(6500, () => rpTapAt('30%', '72%'));
+
+        /* 4 - Report / Summary Report / Bill Data / export */
+        rpAt(7300,  () => { rpMark(3); rpLcd('MAIN MENU<br>1 SALES<br><span class="pick">2 REPORT</span>'); });
+        rpAt(8500,  () => rpTapAt('44%', '72%'));
+        rpAt(9100,  () => rpLcd('REPORT<br><span class="pick">1 SUMMARY REPORT</span><br>2 DETAIL REPORT'));
+        rpAt(10300, () => rpTapAt('30%', '72%'));
+        rpAt(10900, () => rpLcd('SUMMARY REPORT<br>1 SALES SUMMARY<br><span class="pick">2 BILL DATA</span>'));
+        rpAt(12100, () => rpTapAt('44%', '72%'));
+        rpAt(12700, () => rpLcd('BILL DATA<br>EXPORTING...<span class="bar"><i id="rpBar"></i></span>'));
+        rpAt(12900, () => { const b = document.getElementById('rpBar'); if(b) b.style.width = '100%'; });
+        rpAt(14200, () => rpLcd('BILL DATA<br>EXPORT OK<br>BIL000.CSV'));
+
+        /* 5 - out of the machine and onto this page */
+        rpAt(15200, () => { rpMark(4); rpDriveTo('100%'); });
+        rpAt(15900, () => { const o = document.getElementById('rpOut'); if(o) o.classList.add('on'); });
+        rpAt(16600, () => rpLcd('BILL DATA<br>EXPORT OK<br>BIL000.CSV'));
+
+        /* a beat with the finished picture on screen, then round again */
+        rpAt(21000, rpFilmPlay);
+    }
+
+    /* ---------- The dashboard ---------------------------------------------- */
+
+    function openReportView() {
+        rpStop();
+        dbPage('Report Dashboard',
+            [['Home', 'goHome()'], ['Report Dashboard', '']],
+            RP ? '' : rpLandingHtml(), openReportView);
+        if(RP) rpShow(); else { rpWire(); rpFilmPlay(); }
+    }
+
+    function rpLandingHtml() {
+        return `
+        <div class="rp-lede">
+          Your billing machine can write every bill it has printed onto a pendrive.
+          Bring that file here and this page turns it into <b>sales, item, tax and
+          counter reports with charts</b> &mdash; nothing is uploaded anywhere, it is
+          all read inside your own browser.
+        </div>
+        ${rpFilmHtml()}
+        <div class="rp-up" id="rpDrop">
+          <h4>Upload the bill data file</h4>
+          <p>The machine usually names it <b>BIL000.CSV</b>. A .csv or an Excel file both work.<br>
+             You can also drag the file onto this box.</p>
+          <input type="file" id="rpFile" accept=".csv,.txt,.xlsx,.xls" style="display:none;">
+          <button type="button" onclick="document.getElementById('rpFile').click()">
+            <i class="fa-solid fa-file-arrow-up"></i> &nbsp;Choose the file</button>
+        </div>`;
+    }
+
+    function rpWire() {
+        const f = document.getElementById('rpFile'), d = document.getElementById('rpDrop');
+        if(f) f.onchange = e => { const x = e.target.files[0]; if(x) rpImport(x); e.target.value = ''; };
+        if(d) {
+            d.ondragover = e => { e.preventDefault(); d.classList.add('hot'); };
+            d.ondragleave = () => d.classList.remove('hot');
+            d.ondrop = e => {
+                e.preventDefault(); d.classList.remove('hot');
+                const x = e.dataTransfer.files && e.dataTransfer.files[0];
+                if(x) rpImport(x);
+            };
+        }
+    }
+
+    /* The same read-what-it-is, not-what-it-is-called route as the database
+       upload: a workbook saved under a .csv name still opens. */
+    async function rpImport(file) {
+        try {
+            const buf = await file.arrayBuffer();
+            const u8 = new Uint8Array(buf);
+            let text;
+            if(u8[0] === 0x50 && u8[1] === 0x4B) {
+                const rows = await xlRead(buf);
+                text = rows.map(r => r.map(c => String(c == null ? '' : c)).join(',')).join('\n');
+            } else if(u8[0] === 0xD0 && u8[1] === 0xCF) {
+                toast('This is the old .xls format — open it in Excel and save as .xlsx or CSV', 'err');
+                return;
+            } else {
+                text = itDecode(u8);
+            }
+            const data = rpParse(text);
+            if(!data) {
+                toast('No bills were found in that file — is it the Bill Data export?', 'err');
+                return;
+            }
+            RP = data;
+            rpFrom = ''; rpTo = ''; rpUdf = '';
+            rpStop();
+            toast(data.bills.length + ' bill' + (data.bills.length > 1 ? 's' : '') + ' read from ' + file.name, 'ok');
+            openReportView();
+        } catch(err) {
+            toast('That file could not be read — try saving it again from the machine', 'err');
+        }
+    }
+
+    /* ---- adding up ---- */
+    function rpAgg(items, keyOf) {
+        const map = new Map();
+        items.forEach(it => {
+            const k = keyOf(it) || '—';
+            let r = map.get(k);
+            if(!r) { r = { k: k, qty: 0, gross: 0, disc: 0, taxable: 0, tax: 0, cess: 0,
+                           net: 0, bills: new Set() }; map.set(k, r); }
+            r.qty += it.qty; r.gross += it.gross; r.disc += it.disc;
+            r.taxable += it.taxable; r.tax += it.tax; r.cess += it.cess; r.net += it.net;
+            r.bills.add(it.bill);
+        });
+        return [...map.values()].map(r => { r.count = r.bills.size; delete r.bills; return r; });
+    }
+    const rpBy = (a, k, dir) => a.slice().sort((x, y) => {
+        const u = x[k], v = y[k];
+        const c = (typeof u === 'number' && typeof v === 'number') ? u - v : String(u).localeCompare(String(v));
+        return c * dir;
+    });
 
     /* ---------- User manuals -----------------------------------------------
        Seven machines, each with three ways in: a Quick Start that walks the
