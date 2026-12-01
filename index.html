@@ -275,6 +275,12 @@
     /* A 550px column is right for a short form, but the item builder is a
        table - it needs the room. */
     .form-container.db-wide { max-width: 1060px; }
+    /* The dashboard is a wall of numbers and charts, so it gets the screen. */
+    .form-container.rp-wide { max-width: 1480px; }
+    /* The dashboard is a wall of numbers, so it gets the whole window
+       rather than the 1060px a form is comfortable at. */
+    .form-container.rp-full { max-width: 1680px; padding: 34px 32px; }
+    @media (max-width: 1100px) { .form-container.rp-full { padding: 24px 18px; } }
     /* The docked guide is floated, so the page has to give up the space or
        the buttons end up underneath it. */
     @media (min-width: 1280px) { body.gd-docked .view-wrapper { padding-right: 372px; } }
@@ -1520,13 +1526,15 @@
                          padding:7px 13px; font-size:12.5px; cursor:pointer; color:#33465f; }
     .rp-filters button:hover { border-color:#0b63ce; color:#0b63ce; }
 
-    .rp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px,1fr)); gap:13px; }
+    .rp-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px,1fr));
+                gap:13px; align-items:start; }
     .rp-card { background:#fff; border:1px solid #e3e8ef; border-radius:13px; padding:14px 15px 10px; }
     .rp-card h5 { margin:0 0 2px; font-size:13.5px; color:#1d2b3e; }
     .rp-card p.sub { margin:0 0 10px; font-size:11.5px; color:#8c97a8; line-height:1.5; }
     .rp-svg { width:100%; height:auto; display:block; }
     .rp-bar rect:nth-child(2), .rp-bar rect { transition:opacity .15s; }
     .rp-bar:hover rect, .rp-bar:focus rect { opacity:.78; }
+    .rp-bar:hover circle, .rp-bar:focus circle { opacity:.8; }
     .rp-bar { cursor:default; outline:none; }
     .rp-bar:focus-visible rect:last-of-type { stroke:#1d2b3e; stroke-width:.4; }
     .rp-none { font-size:12.5px; color:#8c97a8; padding:16px 0; text-align:center; }
@@ -2175,6 +2183,8 @@
         document.getElementById('formTitle').innerText = title;
         document.querySelector('.form-container').classList.add('db-wide');
         document.querySelector('.form-container').classList.remove('mn-flush');
+        document.querySelector('.form-container').classList.remove('rp-wide');
+        document.querySelector('.form-container').classList.remove('rp-full');
         window.scrollTo(0, 0);
         const trail = crumbs.map(c => c[1]
             ? `<a onclick="${c[1]}">${escapeAsk(c[0])}</a>` : escapeAsk(c[0])).join(' <span style="color:#c7cfdb;">/</span> ');
@@ -2633,6 +2643,59 @@
                 </svg>`;
     }
 
+    /* A line, for the one thing that is genuinely a running quantity: the
+       money taken so far. Everything else here is a comparison, which is
+       what the bars are for. */
+    function rpLine(id, rows, opt) {
+        opt = opt || {};
+        if(!rows.length) return '<div class="rp-none">Nothing to show here yet.</div>';
+        const W = 100, H = opt.h || 46, padL = 11, padB = 7, padT = 5;
+        const max = Math.max.apply(null, rows.map(r => r.v).concat([0]));
+        const ticks = rpTicks(max, 4), top = ticks[ticks.length - 1] || 1;
+        const plotW = W - padL - 3, plotH = H - padB - padT;
+        const x = i => padL + (rows.length < 2 ? plotW / 2 : (plotW * i) / (rows.length - 1));
+        const y = v => padT + plotH - (max > 0 ? (v / top) * plotH : 0);
+
+        const grid = ticks.map(t => {
+            const yy = y(t);
+            return `<line x1="${padL}" y1="${yy.toFixed(2)}" x2="${W - 1}" y2="${yy.toFixed(2)}"
+                      stroke="${RP_GRID}" stroke-width=".25"/>
+                    <text x="${padL - 1.5}" y="${(yy + 1).toFixed(2)}" text-anchor="end"
+                      font-size="2.4" fill="${RP_INK}">${rpEsc(rpShort(t))}</text>`;
+        }).join('');
+
+        const pts = rows.map((r, i) => x(i).toFixed(2) + ',' + y(r.v).toFixed(2)).join(' ');
+        const area = `${x(0).toFixed(2)},${(padT + plotH).toFixed(2)} ${pts} ` +
+                     `${x(rows.length - 1).toFixed(2)},${(padT + plotH).toFixed(2)}`;
+        const dots = rows.map((r, i) => `
+            <g class="rp-bar" tabindex="0" data-tip="${rpEsc(r.t || (r.k + ' — ' + rpMoney(r.v)))}">
+              <circle cx="${x(i).toFixed(2)}" cy="${y(r.v).toFixed(2)}" r="3" fill="transparent"/>
+              <circle cx="${x(i).toFixed(2)}" cy="${y(r.v).toFixed(2)}" r="1.1"
+                      fill="${opt.colour || RP_C[0]}" stroke="#fff" stroke-width=".5"/>
+            </g>`).join('');
+        const last = rows[rows.length - 1];
+        const every = Math.ceil(rows.length / (rpNarrow() ? 5 : 12));
+        /* The line runs right out to the edge, so the first and last labels
+           are hung from their inside corner or they fall off the picture. */
+        const labels = rows.map((r, i) => (i % every) ? '' :
+            `<text x="${x(i).toFixed(2)}" y="${H - 2}"
+               text-anchor="${i === 0 ? 'start' : i === rows.length - 1 ? 'end' : 'middle'}"
+               font-size="2.4" fill="${RP_INK}">${rpEsc(r.k)}</text>`).join('');
+
+        return `<svg class="rp-svg" id="${id}" viewBox="0 0 ${W} ${H}" role="img"
+                     aria-label="${rpEsc(opt.alt || '')}">
+                  ${grid}
+                  <polygon points="${area}" fill="${opt.colour || RP_C[0]}" opacity=".10"/>
+                  <polyline points="${pts}" fill="none" stroke="${opt.colour || RP_C[0]}"
+                            stroke-width=".7" stroke-linejoin="round" stroke-linecap="round"/>
+                  ${dots}
+                  <text x="${(x(rows.length - 1) - 1).toFixed(2)}" y="${(y(last.v) - 2).toFixed(2)}"
+                        text-anchor="end" font-size="2.6" font-weight="700"
+                        fill="#2d3f57">${rpEsc(rpShort(last.v))}</text>
+                  ${labels}
+                </svg>`;
+    }
+
     const rpLegend = names => `<div class="rp-key">` + names.map((n, i) =>
         `<span><i style="background:${RP_C[i % RP_C.length]}"></i>${rpEsc(n)}</span>`).join('') + `</div>`;
 
@@ -2825,6 +2888,8 @@
         dbPage('Report Dashboard',
             dbRoot().concat([['Report Dashboard', '']]),
             RP ? '' : rpLandingHtml(), openReportView);
+        if(RP) document.querySelector('.form-container').classList.add('rp-wide');
+        document.querySelector('.form-container').classList.add('rp-full');
         if(RP) rpShow(); else { rpWire(); rpFilmPlay(); }
     }
 
@@ -2883,7 +2948,7 @@
                 return;
             }
             RP = data;
-            rpFrom = ''; rpTo = ''; rpUdf = '';
+            rpFrom = ''; rpTo = ''; rpUdf = ''; rpSection = 'sales'; rpTab = 'item';
             rpStop();
             toast(data.bills.length + ' bill' + (data.bills.length > 1 ? 's' : '') + ' read from ' + file.name, 'ok');
             openReportView();
@@ -2899,9 +2964,10 @@
             const k = keyOf(it) || '—';
             let r = map.get(k);
             if(!r) { r = { k: k, qty: 0, gross: 0, disc: 0, taxable: 0, tax: 0, cess: 0,
-                           net: 0, bills: new Set() }; map.set(k, r); }
+                           igst: 0, cgst: 0, sgst: 0, net: 0, bills: new Set() }; map.set(k, r); }
             r.qty += it.qty; r.gross += it.gross; r.disc += it.disc;
             r.taxable += it.taxable; r.tax += it.tax; r.cess += it.cess; r.net += it.net;
+            r.igst += it.igst; r.cgst += it.cgst; r.sgst += it.sgst;
             r.bills.add(it.bill);
         });
         return [...map.values()].map(r => { r.count = r.bills.size; delete r.bills; return r; });
@@ -2913,13 +2979,17 @@
     });
 
     /* ---- the page itself ---- */
+    let rpSection = 'sales';
     let rpTab = 'item';
     const rpSorts = { item: { k: 'net', dir: -1 }, bill: { k: 'no', dir: 1 },
-                      tax:  { k: 'net', dir: -1 }, udf:  { k: 'net', dir: -1 } };
+                      tax:  { k: 'k', dir: 1 },   udf:  { k: 'net', dir: -1 },
+                      hsn:  { k: 'net', dir: -1 },
+                      hour: { k: 'k', dir: 1 },   day:  { k: 'iso', dir: 1 } };
 
     function rpShow() {
         const area = document.getElementById('formContentArea');
         if(!area || !RP) return;
+        document.querySelector('.form-container').classList.add('rp-wide');
 
         const body = `
           <div class="rp-lede" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
@@ -2963,7 +3033,9 @@
             ['Items sold',   rpQty(qty),    names + ' different item' + (names === 1 ? '' : 's')],
             ['Tax collected',rpMoney(tax),  'GST and cess'],
             ['Discount given', rpMoney(disc), disc > 0 && gross > 0 ? (disc / gross * 100).toFixed(1) + '% of gross' : 'none given'],
-            ['Busiest day',  rpBest(bills), 'highest sale']
+            ['Busiest day',  rpBest(bills), 'highest sale'],
+            ['Busiest hour', rpBusyHour(bills), 'highest sale'],
+            ['Bill numbers', rpSeq(bills).label, rpSeq(bills).note]
         ].map(k => `<div class="rp-kpi"><span>${k[0]}</span><b>${escapeAsk(k[1])}</b><em>${escapeAsk(k[2])}</em></div>`).join('');
 
         /* --- the five pictures --- */
@@ -2987,6 +3059,31 @@
 
         const slabs = rpBy(rpAgg(items, i => i.taxPc + '%'), 'k', 1);
         const taxGroups = slabs.map(r => ({ k: r.k, v: [r.taxable, r.tax + r.cess] }));
+
+        /* The same items, by how many went out rather than by what they
+           earned - the two lists are rarely the same, and the difference is
+           usually the point. */
+        const topQty = rpBy(rpAgg(items, i => i.name), 'qty', -1).slice(0, 8)
+            .map(r => ({ k: r.k, v: r.qty,
+                t: r.k + ' \u2014 ' + rpQty(r.qty) + ' sold \u00b7 ' + rpMoney(r.net) }));
+
+        /* How big a bill usually is. Averages hide this: one wedding order
+           among small ones moves the average and tells the shop nothing. */
+        const BANDS = [[0, 100, 'Under \u20b9100'], [100, 500, '\u20b9100\u2013500'],
+                       [500, 1000, '\u20b9500\u20131k'], [1000, 5000, '\u20b91k\u20135k'],
+                       [5000, Infinity, 'Over \u20b95k']];
+        const spread = BANDS.map(bd => {
+            const inBand = bills.filter(b => b.net >= bd[0] && b.net < bd[1]);
+            return { k: bd[2], v: inBand.length, money: inBand.reduce((a, b) => a + b.net, 0) };
+        }).filter(r => r.v);
+        const spreadRows = spread.map(r => ({ k: r.k, v: r.v,
+            t: r.k + ' \u2014 ' + r.v + ' bill' + (r.v === 1 ? '' : 's') + ' \u00b7 ' + rpMoney(r.money) }));
+
+        /* Money taken so far, day by day. */
+        let run = 0;
+        const runRows = byDay.map(r => { run += r.net;
+            return { k: rpShowDate(r.k), v: Math.round(run * 100) / 100,
+                     t: 'By ' + rpShowDate(r.k) + ' \u2014 ' + rpMoney(run) }; });
 
         const udfRows = rpBy(rpAgg(items, i => i.udf), 'net', -1).slice(0, 8)
             .map(r => ({ k: r.k === '—' ? 'Not set' : 'UDF ' + r.k, v: r.net,
@@ -3018,11 +3115,56 @@
               <h5>Counter / salesman (UDF)</h5><p class="sub">Sales against the UDF number printed on each bill.</p>
               ${rpRowBars('rpcUdf', udfRows, { money: true, colour: '#00b894', alt: 'Sales by UDF' })}
             </div>
+            <div class="rp-card">
+              <h5>Top items by quantity</h5><p class="sub">What moves most &mdash; not always what earns most.</p>
+              ${rpRowBars('rpcQty', topQty, { colour: '#f2a600', alt: 'Top items by quantity sold' })}
+            </div>
+            <div class="rp-card">
+              <h5>How big a bill usually is</h5><p class="sub">Number of bills in each range.</p>
+              ${rpBars('rpcSize', spreadRows, { colour: '#00b894', alt: 'Bills by size of bill' })}
+            </div>
+            <div class="rp-card">
+              <h5>Money taken so far</h5><p class="sub">Running total across the days in the file.</p>
+              ${rpLine('rpcRun', runRows, { alt: 'Running total of sales' })}
+            </div>
           </div>`;
 
-        host.innerHTML = rpFilters() + `<div class="rp-kpis">${kpis}</div>` + charts + rpTables();
+        const switcher = `
+          <div class="rp-tabs" style="margin-top:0;">
+            <button type="button" class="rp-tab${rpSection === 'sales' ? ' on' : ''}"
+              onclick="rpGoSection('sales')"><i class="fa-solid fa-chart-simple"></i> Sales reports</button>
+            <button type="button" class="rp-tab${rpSection === 'gst' ? ' on' : ''}"
+              onclick="rpGoSection('gst')"><i class="fa-solid fa-file-invoice"></i> GSTR-1 (GST)</button>
+          </div>`;
+
+        host.innerHTML = switcher + rpFilters() + (rpSection === 'gst' ? rpGstHtml()
+            : `<div class="rp-kpis">${kpis}</div>` + charts + rpTables());
         rpHover(host);
         rpWireFilters();
+    }
+
+    /* The hour the till is busiest, in money rather than in bills. */
+    function rpBusyHour(bills) {
+        const m = new Map();
+        bills.forEach(b => { if(b.hour >= 0) m.set(b.hour, (m.get(b.hour) || 0) + b.net); });
+        let best = -1, top = -1;
+        m.forEach((v, k) => { if(v > top) { top = v; best = k; } });
+        return best < 0 ? '\u2014' : ('0' + best).slice(-2) + ':00 \u00b7 ' + rpShort(top);
+    }
+
+    /* A shop owner's first question of any export is whether anything is
+       missing. Bill numbers run one after another on the machine, so a gap
+       means a bill that was printed and is not in this file - worth saying
+       out loud rather than leaving them to notice. */
+    function rpSeq(bills) {
+        const ns = bills.map(b => Number(String(b.no).replace(/[^0-9]/g, '')))
+                        .filter(n => isFinite(n) && n > 0).sort((a, b) => a - b);
+        if(!ns.length) return { label: '\u2014', note: '' };
+        const lo = ns[0], hi = ns[ns.length - 1];
+        const missing = (hi - lo + 1) - new Set(ns).size;
+        return { label: lo === hi ? String(lo) : lo + ' \u2013 ' + hi,
+                 note: missing > 0 ? missing + ' number' + (missing > 1 ? 's' : '') + ' missing'
+                                   : 'none missing' };
     }
 
     function rpBest(bills) {
@@ -3062,7 +3204,9 @@
     function rpPrint() { window.print(); }
 
     /* ---- the four tables ---- */
-    const RP_TABS = [['item', 'Itemwise'], ['bill', 'Billwise'], ['tax', 'Taxwise'], ['udf', 'UDF wise']];
+    const RP_TABS = [['item', 'Itemwise'], ['bill', 'Billwise'], ['tax', 'Taxwise'],
+                     ['udf', 'UDF wise'], ['hsn', 'HSN wise'],
+                     ['hour', 'Hourwise'], ['day', 'Daywise']];
 
     function rpRows(which) {
         const v = rpView();
@@ -3076,6 +3220,11 @@
         }
         if(which === 'item') return rpAgg(v.items, i => i.name);
         if(which === 'tax')  return rpAgg(v.items, i => i.taxPc + '%');
+        if(which === 'hsn')  return rpAgg(v.items, i => (i.hsn || '').trim() || 'No HSN');
+        if(which === 'hour') return rpAgg(v.items, i => i.hour >= 0
+                                   ? ('0' + i.hour).slice(-2) + ':00' : 'No time');
+        if(which === 'day')  return rpAgg(v.items, i => i.date).map(r => {
+                                   r.iso = r.k; r.k = rpShowDate(r.k); return r; });
         return rpAgg(v.items, i => i.udf ? 'UDF ' + i.udf : 'Not set');
     }
 
@@ -3088,10 +3237,24 @@
             M('gross', 'Gross'), M('disc', 'Discount'), M('tax', 'Tax'), M('net', 'Payable')];
         const first = which === 'item' ? { k: 'k', t: 'Item' }
                     : which === 'tax'  ? { k: 'k', t: 'GST rate' }
+                    : which === 'hsn'  ? { k: 'k', t: 'HSN code' }
+                    : which === 'hour' ? { k: 'k', t: 'Hour' }
+                    : which === 'day'  ? { k: 'k', t: 'Date' }
                                        : { k: 'k', t: 'Counter' };
-        /* Cess only shows up for the trades that pay it, so the column is
-           only there when there is some - a column of zeros helps nobody. */
-        const cess = rpView().items.some(i => i.cess);
+        /* Cess and IGST only show up for the trades that have them, so those
+           columns are only there when there is something in them - a column
+           of zeros helps nobody. */
+        const seen = rpView().items;
+        const cess = seen.some(i => i.cess), igst = seen.some(i => i.igst);
+
+        /* The tax tab is shaped for filing: each tax apart, not added up. */
+        if(which === 'tax') {
+            return [first, Q('count', 'Bills'), Q('qty', 'Qty'), M('taxable', 'Taxable value'),
+                    M('cgst', 'CGST'), M('sgst', 'SGST')]
+                   .concat(igst ? [M('igst', 'IGST')] : [])
+                   .concat(cess ? [M('cess', 'Cess')] : [])
+                   .concat([M('net', 'Net sale')]);
+        }
         return [first, Q('count', 'Bills'), Q('qty', 'Qty'), M('gross', 'Gross'),
                 M('disc', 'Discount'), M('taxable', 'Taxable'), M('tax', 'Tax')]
                .concat(cess ? [M('cess', 'Cess')] : [])
@@ -3113,6 +3276,10 @@
         const foot = '<tr>' + cols.map((c, i) => {
             if(i === 0) return `<td>${rows.length} row${rows.length === 1 ? '' : 's'}</td>`;
             if(!c.f) return '<td></td>';
+            /* One bill can carry two tax slabs, two counters, two of
+               anything - so adding the Bills column up would count it twice.
+               The foot says how many bills there really are. */
+            if(c.k === 'count') return `<td class="num">${escapeAsk(rpQty(rpView().bills.length))}</td>`;
             const sum = rows.reduce((a, r) => a + (Number(r[c.k]) || 0), 0);
             return `<td class="num">${escapeAsk(c.f(sum))}</td>`;
         }).join('') + '</tr>';
@@ -3129,6 +3296,7 @@
     }
 
     function rpGoTab(k) { rpTab = k; rpPaint(); }
+    function rpGoSection(k) { rpSection = k; rpPaint(); window.scrollTo(0, 0); }
     function rpSortCol(k) {
         const s = rpSorts[rpTab];
         if(s.k === k) s.dir = -s.dir; else { s.k = k; s.dir = (k === 'k' || k === 'no' || k === 'date') ? 1 : -1; }
@@ -3143,6 +3311,161 @@
             rows.map(r => cols.map(c => esc(c.f ? (Math.round((Number(r[c.k]) || 0) * 100) / 100) : r[c.k])).join(','))
         ).join('\r\n');
         const name = 'wep-report-' + rpTab + '.csv';
+        itDownload(name, text);
+        toast('Saved as ' + name, 'ok');
+    }
+
+    /* ---------- GSTR-1 ------------------------------------------------------
+       A counter-sale shop files most of its month as B2C (Others) - a summary
+       by rate, not invoice by invoice - plus an HSN summary and a count of the
+       documents issued. All three can be built from the machine's own export.
+
+       What the export does NOT carry is said on the page rather than guessed:
+       there is no buyer GSTIN in it, so no B2B table and no place of supply.
+       Whether a line was inter-State is taken from the tax the machine itself
+       charged - IGST means inter-State, CGST+SGST means within the State. */
+
+    const rpSupply = it => it.igst > 0 ? 'Inter-State' : 'Intra-State';
+
+    function rpGstRows() {
+        const v = rpView();
+        const map = new Map();
+        v.items.forEach(it => {
+            const k = rpSupply(it) + '|' + it.taxPc;
+            let r = map.get(k);
+            if(!r) { r = { supply: rpSupply(it), rate: it.taxPc, taxable: 0,
+                           igst: 0, cgst: 0, sgst: 0, cess: 0 }; map.set(k, r); }
+            r.taxable += it.taxable; r.igst += it.igst; r.cgst += it.cgst;
+            r.sgst += it.sgst; r.cess += it.cess;
+        });
+        return [...map.values()].sort((a, b) =>
+            a.supply.localeCompare(b.supply) || a.rate - b.rate);
+    }
+
+    function rpHsnRows() {
+        const v = rpView();
+        const map = new Map();
+        v.items.forEach(it => {
+            const h = (it.hsn || '').trim();
+            const k = (h || '—') + '|' + it.taxPc;
+            let r = map.get(k);
+            if(!r) { r = { hsn: h || 'Not set', rate: it.taxPc, names: new Set(), qty: 0,
+                           taxable: 0, igst: 0, cgst: 0, sgst: 0, cess: 0, net: 0 }; map.set(k, r); }
+            r.names.add(it.name);
+            r.qty += it.qty; r.taxable += it.taxable; r.igst += it.igst;
+            r.cgst += it.cgst; r.sgst += it.sgst; r.cess += it.cess; r.net += it.net;
+        });
+        return [...map.values()].map(r => {
+            r.desc = [...r.names].slice(0, 3).join(', ') + (r.names.size > 3 ? ' …' : '');
+            /* the money the bills actually came to, so this ties to the
+               bill list rather than to the lines before the machine rounded */
+            r.total = r.net;
+            delete r.names; return r;
+        }).sort((a, b) => b.taxable - a.taxable);
+    }
+
+    function rpDocRows() {
+        const v = rpView();
+        const nums = v.bills.map(b => b.no);
+        const asNum = nums.map(n => Number(String(n).replace(/[^0-9]/g, '')))
+                          .filter(n => isFinite(n) && n);
+        const lo = asNum.length ? Math.min.apply(null, asNum) : '';
+        const hi = asNum.length ? Math.max.apply(null, asNum) : '';
+        return [{ kind: 'Invoices for outward supply', from: String(lo), to: String(hi),
+                  total: nums.length, cancelled: 0, net: nums.length }];
+    }
+
+    const rpPlain = (cols, rows) => `
+      <div class="rp-tblwrap">
+        <table class="rp-tbl">
+          <thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${escapeAsk(c.t)}</th>`).join('')}</tr></thead>
+          <tbody>${rows.length ? rows.map(r => '<tr>' + cols.map(c =>
+            `<td class="${c.num ? 'num' : ''}">${escapeAsk(c.f ? c.f(r[c.k] || 0) : (r[c.k] === '' || r[c.k] == null ? '—' : r[c.k]))}</td>`).join('') + '</tr>').join('')
+            : `<tr><td colspan="${cols.length}" style="text-align:center; color:#8c97a8;">Nothing in this range.</td></tr>`}</tbody>
+          ${rows.length ? `<tfoot><tr>${cols.map((c, i) => i === 0
+              ? `<td>${rows.length} row${rows.length === 1 ? '' : 's'}</td>`
+              : (c.f && !c.nosum) ? `<td class="num">${escapeAsk(c.f(rows.reduce((a, r) => a + (Number(r[c.k]) || 0), 0)))}</td>`
+                    : '<td></td>').join('')}</tr></tfoot>` : ''}
+        </table>
+      </div>`;
+
+    const RP_GST = {
+        b2cs: { t: 'Table 7 — B2C (Others), rate by rate',
+                s: 'Counter sales with no buyer GSTIN. One line per rate, which is how this table is filed.',
+                cols: () => [{ k: 'supply', t: 'Supply' }, { k: 'rate', t: 'Rate %', num: true, f: rpQty, nosum: true },
+                             { k: 'taxable', t: 'Taxable value', num: true, f: rpMoney },
+                             { k: 'igst', t: 'IGST', num: true, f: rpMoney },
+                             { k: 'cgst', t: 'CGST', num: true, f: rpMoney },
+                             { k: 'sgst', t: 'SGST', num: true, f: rpMoney },
+                             { k: 'cess', t: 'Cess', num: true, f: rpMoney }],
+                rows: rpGstRows },
+        hsn:  { t: 'Table 12 — HSN summary',
+                s: 'Quantity and value against each HSN code and rate.',
+                cols: () => [{ k: 'hsn', t: 'HSN' }, { k: 'desc', t: 'Items under it' },
+                             { k: 'rate', t: 'Rate %', num: true, f: rpQty, nosum: true },
+                             { k: 'qty', t: 'Qty', num: true, f: rpQty },
+                             { k: 'taxable', t: 'Taxable value', num: true, f: rpMoney },
+                             { k: 'igst', t: 'IGST', num: true, f: rpMoney },
+                             { k: 'cgst', t: 'CGST', num: true, f: rpMoney },
+                             { k: 'sgst', t: 'SGST', num: true, f: rpMoney },
+                             { k: 'cess', t: 'Cess', num: true, f: rpMoney },
+                             { k: 'total', t: 'Total value', num: true, f: rpMoney }],
+                rows: rpHsnRows },
+        doc:  { t: 'Table 13 — Documents issued',
+                s: 'The bill numbers this file covers.',
+                cols: () => [{ k: 'kind', t: 'Type' }, { k: 'from', t: 'From' }, { k: 'to', t: 'To' },
+                             { k: 'total', t: 'Total', num: true, f: rpQty },
+                             { k: 'cancelled', t: 'Cancelled', num: true, f: rpQty },
+                             { k: 'net', t: 'Net issued', num: true, f: rpQty }],
+                rows: rpDocRows }
+    };
+
+    function rpGstHtml() {
+        const v = rpView();
+        const noHsn = v.items.filter(i => !(i.hsn || '').trim()).length;
+        const months = [...new Set(v.bills.map(b => (b.date || '').slice(0, 7)).filter(m => m))];
+        const MON = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July',
+                     'August', 'September', 'October', 'November', 'December'];
+        const period = months.map(m => MON[Number(m.slice(5, 7))] + ' ' + m.slice(0, 4)).join(', ');
+
+        const blocks = Object.keys(RP_GST).map(k => {
+            const g = RP_GST[k];
+            return `<div class="rp-card" style="padding-bottom:15px;">
+                      <div style="display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:220px;">
+                          <h5>${escapeAsk(g.t)}</h5><p class="sub">${escapeAsk(g.s)}</p></div>
+                        <button type="button" class="rp-tab" onclick="rpGstDownload('${k}')">
+                          <i class="fa-solid fa-download"></i> Download</button>
+                      </div>
+                      ${rpPlain(g.cols(), g.rows())}
+                    </div>`;
+        }).join('');
+
+        return `
+          <div class="rp-lede" style="background:#fff8e8; border-color:#f3dfae; color:#7a5f16;">
+            <b>Read this before you file.</b> These three tables are built from the bills in this
+            file${period ? ' for <b>' + escapeAsk(period) + '</b>' : ''} — they are a working
+            summary to check your return against, not a filing. The machine's export does not
+            carry the buyer's GSTIN, so nothing here can go into the B2B tables, and
+            inter-State is taken from the tax the machine itself charged (IGST means
+            inter-State). Place of supply, your own GSTIN, the unit of
+            measure (UQC) for Table 12 and any bill raised outside this machine still have
+            to come from you.
+            ${noHsn ? `<br><br><span style="color:#c0392b;"><b>${noHsn} item line${noHsn > 1 ? 's have' : ' has'} no HSN code.</b>
+              HSN is required on the return above the turnover limit — add the codes to your
+              item list on the machine and the next export will carry them.</span>` : ''}
+          </div>
+          <div class="rp-grid" style="grid-template-columns:1fr;">${blocks}</div>`;
+    }
+
+    function rpGstDownload(which) {
+        const g = RP_GST[which], cols = g.cols(), rows = g.rows();
+        const esc = v => { const t = String(v == null ? '' : v);
+            return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const text = [cols.map(c => esc(c.t)).join(',')].concat(
+            rows.map(r => cols.map(c => esc(c.f ? (Math.round((Number(r[c.k]) || 0) * 100) / 100) : r[c.k])).join(','))
+        ).join('\r\n');
+        const name = 'wep-gstr1-' + which + '.csv';
         itDownload(name, text);
         toast('Saved as ' + name, 'ok');
     }
