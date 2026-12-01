@@ -4707,7 +4707,17 @@
             const raw = it[f.k] == null ? '' : String(it[f.k]).trim();
 
             if(need && raw === '') {
-                add(bad, f.k, f.label + ' is empty');
+                /* A sheet that is only names and prices is very common. The
+                   unit is still needed, so rather than make the customer type
+                   it on every row, Fix offers the machine's first one. */
+                if(f.type === 'sel' && f.units) {
+                    const u = itOptsFor(f, sp)[0];
+                    add(bad, f.k, u ? f.label + ' is empty \u2014 Fix will use ' + u
+                                    : f.label + ' is empty',
+                        u ? (o => { o[f.k] = u; }) : null);
+                } else {
+                    add(bad, f.k, f.label + ' is empty');
+                }
                 return;
             }
             if(raw === '') return;
@@ -4888,32 +4898,50 @@
         /* One question at a time: a second file chosen while the first is
            still being asked about would stack two dialogs. */
         if(itBusy) { toast('Finish the file already open first', 'warn'); return; }
-        const sp = itSpec(), name = (file.name || '').toLowerCase();
 
-        const done = rows => {
-            if(!rows || !rows.length) { toast('That file has no rows in it', 'err'); return; }
-            itUp = { rows: rows, app: itApp, file: file.name || 'sheet' };
-            itApplyUpload(impRows(rows, sp), true);
-        };
         const rd = new FileReader();
         rd.onerror = () => toast('That file could not be read', 'err');
+        rd.onload = () => {
+            const buf = rd.result;
+            itReadSheet(buf, file.name || 'sheet').then(rows => {
+                if(!rows || !rows.length) { toast('That file has no rows in it', 'err'); return; }
+                itUp = { rows: rows, app: itApp, file: file.name || 'sheet' };
+                itApplyUpload(impRows(rows, itSpec()), true);
+            }).catch(e => toast(itWhyNot(String(e && e.message || e)), 'err'));
+        };
+        rd.readAsArrayBuffer(file);
+    }
 
-        if(/\.(xlsx|xlsm)$/.test(name)) {
-            rd.onload = () => xlRead(rd.result).then(done).catch(e => {
-                const why = String(e && e.message || e);
-                toast(why === 'nozip'
-                        ? 'This browser cannot open .xlsx — save the sheet as CSV and upload that'
-                      : why === 'oldxls'
-                        ? 'This is the old .xls format — open it in Excel and "Save As" .xlsx or CSV'
-                        : 'That Excel file could not be opened — try saving it as CSV',
-                      'err');
-            });
-            rd.readAsArrayBuffer(file);
-        } else if(/\.xls$/.test(name)) {
-            toast('The old .xls format cannot be read here — open it in Excel and "Save As" .xlsx or CSV', 'err');
-        } else {
-            rd.onload = () => done(impCsvRows(String(rd.result || '')));
-            rd.readAsText(file, 'utf-8');
+    const itWhyNot = why =>
+          why === 'nozip'  ? 'This browser cannot open Excel files \u2014 save the sheet as CSV and upload that'
+        : why === 'oldxls' ? 'This is the old .xls format \u2014 open it in Excel and "Save As" .xlsx or CSV'
+        : 'That file could not be opened \u2014 try saving it from Excel as .xlsx or CSV';
+
+    /* What the file IS, not what it is called.
+
+       Excel will happily save a real .xlsx workbook under a .csv name, and
+       people rename files all the time. Going by the extension meant a
+       workbook called "Workbook1.csv" was read as text, and every row came
+       back as pieces of the zip. The first bytes settle it:
+         50 4B  "PK"  - a zip, so .xlsx
+         D0 CF        - the old .xls compound file
+       anything else is treated as text. */
+    function itReadSheet(buf, name) {
+        const u8 = new Uint8Array(buf);
+        if(u8[0] === 0x50 && u8[1] === 0x4B) return xlRead(buf);
+        if(u8[0] === 0xD0 && u8[1] === 0xCF) return Promise.reject(new Error('oldxls'));
+        return Promise.resolve(impCsvRows(itDecode(u8)));
+    }
+
+    /* A sheet saved as CSV from an Indian Windows machine is often not UTF-8.
+       Decode strictly first; if that fails, fall back to the Windows code page
+       so a rupee sign or an accented name is not turned into question marks. */
+    function itDecode(u8) {
+        try {
+            return new TextDecoder('utf-8', { fatal: true }).decode(u8);
+        } catch(e) {
+            try { return new TextDecoder('windows-1252').decode(u8); }
+            catch(e2) { return new TextDecoder().decode(u8); }
         }
     }
 
