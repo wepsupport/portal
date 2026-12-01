@@ -1550,6 +1550,15 @@
     table.rp-tbl td { padding:9px 12px; border-bottom:1px solid #f1f4f8; color:#2d3f57; white-space:nowrap; }
     table.rp-tbl tbody tr:hover td { background:#f8fbff; }
     table.rp-tbl tfoot td { font-weight:700; background:#f6f8fb; border-top:1px solid #e3e8ef; }
+    @media (max-width: 560px) {
+      .rp-svg text { font-size:3.1px; }
+      .rp-kpi b { font-size:19px; }
+    }
+    @media print {
+      .rp-film, .rp-up, .rp-filters button, .rp-tabs, .track-btn-main, .form-header i { display:none !important; }
+      .rp-card, .rp-tblwrap, .rp-kpi { break-inside:avoid; box-shadow:none; }
+      table.rp-tbl td, table.rp-tbl th { white-space:normal; }
+    }
     .ask-foot { font-size:11px; color:#8b97a8; text-align:center; margin-top:12px; line-height:1.6; }
   </style>
 </head>
@@ -1630,10 +1639,10 @@
               <p id="ui-card5-d">Ask anything about our products, features or price.</p>
               <div class="card-arrow">Ask Now <i class="fa-solid fa-arrow-right"></i></div>
           </div>
-          <div class="action-card" id="logoCard" style="display:none;" onclick="openDbView()">
+          <div class="action-card" id="logoCard" style="display:none;" onclick="openDbHub()">
               <div class="action-card-icon" style="background:#fdeef3; color:#e8117f;"><i class="fa-solid fa-database"></i></div>
-              <h3 id="ui-logo-t">Database Creation</h3>
-              <p id="ui-logo-d">Build your logo, item, customer and supplier files ready to upload.</p>
+              <h3 id="ui-logo-t">Database &amp; Reports</h3>
+              <p id="ui-logo-d">See your sales reports, or build the item, customer and logo files your machine needs.</p>
               <div class="card-arrow">Open <i class="fa-solid fa-arrow-right"></i></div>
           </div>
           <div class="action-card" id="manualCard" style="display:none;" onclick="openManualView()">
@@ -2110,6 +2119,13 @@
        so an older backend still shows everything. */
     let dbVis = {};
     const dbOn = k => String(dbVis[k] == null ? 'yes' : dbVis[k]) === 'yes';
+    /* Database Creation has to be switched on by hand; the reports, like the
+       other sections, count as on until an admin turns them off. */
+    const dbcOn = () => String(dbVis.logoToolEnabled) === 'yes';
+    const rpOn  = () => dbOn('secReport');
+    /* The in-between page only exists when there are two things to choose
+       between, so the crumbs only mention it then. */
+    const dbRoot = () => (dbcOn() && rpOn()) ? [['Database & Reports', 'openDbHub()']] : [];
 
     function initLogoTool(cfg) {
         logoCfg.w = parseInt(cfg.logoToolWidth, 10) || 448;
@@ -2117,8 +2133,10 @@
         logoCfg.note = cfg.logoToolNote || '';
         logoCfg.file = (cfg.logoToolFileName || 'LOGODBS.WBP').trim();
         dbVis = cfg || {};
+        /* Database Creation and the Report Dashboard now share one card, so
+           it is there if either of them is switched on. */
         const card = document.getElementById('logoCard');
-        if(card) card.style.display = (String(cfg.logoToolEnabled) === 'yes') ? '' : 'none';
+        if(card) card.style.display = (dbcOn() || rpOn()) ? '' : 'none';
         showHomeCard('manualCard', 'secManual');
         showHomeCard('askCard', 'secAsk');
     }
@@ -2171,10 +2189,33 @@
           ${soon ? '<p style="margin-top:7px; font-weight:700; color:#b2bec3;">Coming soon</p>' : ''}
         </div>`;
 
-    function openDbView() {
+    /* Two different jobs live behind one card: looking at what the shop has
+       already sold, and building the files the machine needs. Whichever of
+       the two is switched on alone opens straight away - a page with one
+       tile on it would only be a door to another door. */
+    function openDbHub() {
         trackPortalVisit('logo');
         navStack = [];
-        dbPage('Database Creation', [['Database Creation', '']], `
+        if(!rpOn())  return openDbView();
+        if(!dbcOn()) return openReportView();
+        dbPage('Database & Reports', [['Database & Reports', '']], `
+          <p style="color:var(--text-secondary); font-size:13.5px; margin:0 0 18px;">
+            What would you like to do?
+          </p>
+          <div class="db-grid">
+            ${dbTile('fa-chart-column', '#eafaf4', '#00997a', 'Reports',
+                     'Upload the bill data from your machine and see sales, item, tax and counter reports.',
+                     'openReportView()')}
+            ${dbTile('fa-database', '#fdeef3', '#e8117f', 'Database Creation',
+                     'Build your logo, item, customer and supplier files ready to copy onto the machine.',
+                     'openDbView()')}
+          </div>`, openDbHub);
+    }
+
+    function openDbView() {
+        trackPortalVisit('logo');
+        if(!dbRoot().length) navStack = [];
+        dbPage('Database Creation', dbRoot().concat([['Database Creation', '']]), `
           <p style="color:var(--text-secondary); font-size:13.5px; margin:0 0 18px;">
             Create the files your machine needs, ready to copy onto a pendrive.
           </p>
@@ -2377,23 +2418,39 @@
         const kept = bills.filter(x => x.items.length);
         if(!kept.length) return null;
 
-        /* Check the reading against the machine's own figure for each bill. */
-        let off = 0;
+        /* Check the reading against the machine's own figure for each bill.
+
+           The lines are already rounded to the paisa in the file, so adding
+           them up can land a paisa away from the total the machine printed
+           and the customer actually paid. The printed total wins: that paisa
+           is put on the biggest line of the bill, so the itemwise, taxwise
+           and counter tables all come to the same money as the bill list.
+           A gap bigger than five paise is not rounding - that bill is
+           counted as not matching and nothing is touched. */
+        let off = 0, round = 0;
         kept.forEach(x => {
-            x.net = x.items.reduce((s, it) => s + it.net, 0);
             x.qty = x.items.reduce((s, it) => s + it.qty, 0);
             x.gross = x.items.reduce((s, it) => s + it.gross, 0);
             x.disc = x.items.reduce((s, it) => s + it.disc, 0);
             x.tax = x.items.reduce((s, it) => s + it.tax, 0);
             x.cess = x.items.reduce((s, it) => s + it.cess, 0);
-            if(x.payable && Math.abs(x.net - x.payable) > 0.05) off++;
-            if(!x.payable) x.payable = x.net;
+            x.net = Math.round(x.items.reduce((s, it) => s + it.net, 0) * 100) / 100;
+            if(!x.payable) { x.payable = x.net; return; }
+            const d = Math.round((x.payable - x.net) * 100) / 100;
+            if(Math.abs(d) > 0.05) { off++; return; }
+            if(d) {
+                round += d;
+                const big = x.items.reduce((a, b) => b.net > a.net ? b : a, x.items[0]);
+                big.net = Math.round((big.net + d) * 100) / 100;
+                x.net = x.payable;
+            }
         });
 
         const items = kept.reduce((a, x) => a.concat(x.items), []);
         const dates = kept.map(x => x.date).filter(d => d).sort();
         return {
             bills: kept, items: items, mismatched: off,
+            rounded: Math.round(round * 100) / 100,
             from: dates[0] || '', to: dates[dates.length - 1] || '',
             udfs: [...new Set(kept.map(x => x.udf).filter(u => u))]
                   .sort((a, b) => rpNum(a) - rpNum(b))
@@ -2432,6 +2489,13 @@
     const RP_INK = '#5a6b85', RP_GRID = '#eef2f7';
 
     const rpEsc = s => escapeAsk(String(s == null ? '' : s));
+    /* On a phone an SVG unit is worth about a third of what it is on a
+       laptop, so the same 2.4-unit label comes out at seven pixels. The
+       stylesheet lifts the type there (CSS beats the font-size attribute),
+       and these two keep it from colliding: fewer date labels along the
+       bottom, shorter names down the side. */
+    const rpNarrow = () => window.innerWidth < 560;
+    const rpClip = (t, n) => String(t).length > n ? String(t).slice(0, n - 1) + '…' : String(t);
 
     /* Nice round numbers up the axis rather than whatever the maximum is. */
     function rpTicks(max, want) {
@@ -2484,7 +2548,7 @@
                     </g>`;
         }).join('');
 
-        const every = Math.ceil(rows.length / 12);
+        const every = Math.ceil(rows.length / (rpNarrow() ? 5 : 12));
         const labels = rows.map((r, i) => (i % every) ? '' :
             `<text x="${(padL + bw * i + bw / 2).toFixed(2)}" y="${H - 2}" text-anchor="middle"
                font-size="2.4" fill="${RP_INK}">${rpEsc(r.k)}</text>`).join('');
@@ -2510,7 +2574,7 @@
             return `<g class="rp-bar" tabindex="0" data-tip="${rpEsc(r.t || (r.k + ' — ' + fmt(r.v)))}">
                       <rect x="0" y="${y.toFixed(2)}" width="${W}" height="${rowH - 0.8}" fill="transparent"/>
                       <text x="${padL - 2}" y="${(y + 3.6).toFixed(2)}" text-anchor="end" font-size="2.6"
-                            fill="#2d3f57">${rpEsc(r.k.length > 22 ? r.k.slice(0, 21) + '…' : r.k)}</text>
+                            fill="#2d3f57">${rpEsc(rpClip(r.k, rpNarrow() ? 13 : 22))}</text>
                       <rect x="${padL}" y="${(y + 1).toFixed(2)}" width="${Math.max(0.5, w).toFixed(2)}"
                             height="${(rowH - 2.8).toFixed(2)}" rx="0.7" fill="${opt.colour || RP_C[0]}"/>
                       <text x="${(padL + w + 1.5).toFixed(2)}" y="${(y + 3.6).toFixed(2)}" font-size="2.5"
@@ -2545,11 +2609,15 @@
             return g.v.map((v, si) => {
                 const h = max > 0 ? (v / top) * plotH : 0;
                 const x = x0 + si * (bw + 0.4);
+                const lab = groups.length * series.length <= 10
+                    ? `<text x="${(x + bw / 2).toFixed(2)}" y="${(padT + plotH - h - 1).toFixed(2)}"
+                         text-anchor="middle" font-size="2.2" font-weight="700"
+                         fill="#2d3f57">${rpEsc(rpShort(v))}</text>` : '';
                 return `<g class="rp-bar" tabindex="0"
                            data-tip="${rpEsc(g.k + ' · ' + series[si] + ' — ' + rpMoney(v))}">
                           <rect x="${x.toFixed(2)}" y="${(padT + plotH - h).toFixed(2)}"
                                 width="${bw.toFixed(2)}" height="${Math.max(0.4, h).toFixed(2)}"
-                                rx="0.7" fill="${RP_C[si % RP_C.length]}"/>
+                                rx="0.7" fill="${RP_C[si % RP_C.length]}"/>${lab}
                         </g>`;
             }).join('');
         }).join('');
@@ -2753,8 +2821,9 @@
 
     function openReportView() {
         rpStop();
+        if(!dbRoot().length) navStack = [];
         dbPage('Report Dashboard',
-            [['Home', 'goHome()'], ['Report Dashboard', '']],
+            dbRoot().concat([['Report Dashboard', '']]),
             RP ? '' : rpLandingHtml(), openReportView);
         if(RP) rpShow(); else { rpWire(); rpFilmPlay(); }
     }
@@ -2842,6 +2911,241 @@
         const c = (typeof u === 'number' && typeof v === 'number') ? u - v : String(u).localeCompare(String(v));
         return c * dir;
     });
+
+    /* ---- the page itself ---- */
+    let rpTab = 'item';
+    const rpSorts = { item: { k: 'net', dir: -1 }, bill: { k: 'no', dir: 1 },
+                      tax:  { k: 'net', dir: -1 }, udf:  { k: 'net', dir: -1 } };
+
+    function rpShow() {
+        const area = document.getElementById('formContentArea');
+        if(!area || !RP) return;
+
+        const body = `
+          <div class="rp-lede" style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
+            <div style="flex:1; min-width:220px;">
+              Read from your machine's own export: <b>${RP.bills.length} bills</b> between
+              <b>${escapeAsk(rpShowDate(RP.from))}</b> and <b>${escapeAsk(rpShowDate(RP.to))}</b>.
+              ${RP.mismatched ? `<span style="color:#c0392b;"> ${RP.mismatched} bill${RP.mismatched > 1 ? 's' : ''} did not match the machine's own total — worth checking those.</span>`
+                : RP.rounded ? ` Every bill comes to the machine's own total, give or take ${escapeAsk(rpMoney(Math.abs(RP.rounded)))} the machine itself rounded off.`
+                : ` Every bill comes to the machine's own total.`}
+            </div>
+            <button type="button" class="rp-tab" onclick="rpReset()">
+              <i class="fa-solid fa-file-arrow-up"></i> Upload another file</button>
+          </div>
+          <div id="rpBody"></div>`;
+        const trail = dbRoot().concat([['Report Dashboard', '']])
+            .map(c => c[1] ? `<a onclick="${c[1]}">${escapeAsk(c[0])}</a>` : escapeAsk(c[0]))
+            .join(' <span style="color:#c7cfdb;">/</span> ');
+        area.innerHTML = `<div class="db-crumb">${trail}</div>` + body;
+        rpPaint();
+    }
+
+    function rpReset() { RP = null; rpStop(); openReportView(); }
+
+    function rpPaint() {
+        const host = document.getElementById('rpBody');
+        if(!host || !RP) return;
+        const v = rpView();
+        const bills = v.bills, items = v.items;
+
+        const net   = bills.reduce((s, b) => s + b.net, 0);
+        const gross = bills.reduce((s, b) => s + b.gross, 0);
+        const disc  = bills.reduce((s, b) => s + b.disc, 0);
+        const tax   = bills.reduce((s, b) => s + b.tax + b.cess, 0);
+        const qty   = items.reduce((s, i) => s + i.qty, 0);
+        const avg   = bills.length ? net / bills.length : 0;
+        const names = new Set(items.map(i => i.name)).size;
+
+        const kpis = [
+            ['Total sales',  rpMoney(net),  bills.length + ' bill' + (bills.length === 1 ? '' : 's')],
+            ['Average bill', rpMoney(avg),  'per customer'],
+            ['Items sold',   rpQty(qty),    names + ' different item' + (names === 1 ? '' : 's')],
+            ['Tax collected',rpMoney(tax),  'GST and cess'],
+            ['Discount given', rpMoney(disc), disc > 0 && gross > 0 ? (disc / gross * 100).toFixed(1) + '% of gross' : 'none given'],
+            ['Busiest day',  rpBest(bills), 'highest sale']
+        ].map(k => `<div class="rp-kpi"><span>${k[0]}</span><b>${escapeAsk(k[1])}</b><em>${escapeAsk(k[2])}</em></div>`).join('');
+
+        /* --- the five pictures --- */
+        const byDay = rpAgg(items, i => i.date)
+            .sort((a, b) => String(a.k).localeCompare(String(b.k)));
+        const dayRows = byDay.map(r => ({ k: rpShowDate(r.k), v: r.net,
+            t: rpShowDate(r.k) + ' — ' + rpMoney(r.net) + ' · ' + r.count + ' bills' }));
+
+        const hours = [];
+        for(let h = 0; h < 24; h++) {
+            const bs = bills.filter(b => b.hour === h);
+            if(bs.length) hours.push({ h: h, n: bs.length, v: bs.reduce((s, b) => s + b.net, 0) });
+        }
+        const hourRows = hours.map(r => ({ k: ('0' + r.h).slice(-2) + ':00', v: r.v,
+            t: ('0' + r.h).slice(-2) + ':00–' + ('0' + r.h).slice(-2) + ':59 — ' +
+               rpMoney(r.v) + ' · ' + r.n + ' bill' + (r.n === 1 ? '' : 's') }));
+
+        const topItems = rpBy(rpAgg(items, i => i.name), 'net', -1).slice(0, 8)
+            .map(r => ({ k: r.k, v: r.net,
+                t: r.k + ' — ' + rpMoney(r.net) + ' · ' + rpQty(r.qty) + ' sold' }));
+
+        const slabs = rpBy(rpAgg(items, i => i.taxPc + '%'), 'k', 1);
+        const taxGroups = slabs.map(r => ({ k: r.k, v: [r.taxable, r.tax + r.cess] }));
+
+        const udfRows = rpBy(rpAgg(items, i => i.udf), 'net', -1).slice(0, 8)
+            .map(r => ({ k: r.k === '—' ? 'Not set' : 'UDF ' + r.k, v: r.net,
+                t: (r.k === '—' ? 'Not set' : 'UDF ' + r.k) + ' — ' + rpMoney(r.net) +
+                   ' · ' + r.count + ' bills' }));
+
+
+        const charts = `
+          <div class="rp-grid">
+            <div class="rp-card">
+              <h5>Sales day by day</h5><p class="sub">What was billed on each day in the file.</p>
+              ${rpBars('rpcDay', dayRows, { money: true, alt: 'Sales for each day' })}
+            </div>
+            <div class="rp-card">
+              <h5>Busiest hours</h5><p class="sub">When the money actually comes in — useful for staffing.</p>
+              ${rpBars('rpcHour', hourRows, { money: true, colour: '#f47230', alt: 'Sales by hour of day' })}
+            </div>
+            <div class="rp-card">
+              <h5>Top items by sales</h5><p class="sub">The eight items earning the most.</p>
+              ${rpRowBars('rpcItem', topItems, { money: true, alt: 'Top items by sales value' })}
+            </div>
+            <div class="rp-card">
+              <h5>Tax slab by slab</h5><p class="sub">Taxable value against the tax on it, for each GST rate.</p>
+              ${slabs.length ? rpGroup('rpcTax', taxGroups, ['Taxable value', 'Tax'], { alt: 'Taxable value and tax per slab' })
+                             : '<div class="rp-none">No tax on these bills.</div>'}
+              ${slabs.length ? rpLegend(['Taxable value', 'Tax']) : ''}
+            </div>
+            <div class="rp-card">
+              <h5>Counter / salesman (UDF)</h5><p class="sub">Sales against the UDF number printed on each bill.</p>
+              ${rpRowBars('rpcUdf', udfRows, { money: true, colour: '#00b894', alt: 'Sales by UDF' })}
+            </div>
+          </div>`;
+
+        host.innerHTML = rpFilters() + `<div class="rp-kpis">${kpis}</div>` + charts + rpTables();
+        rpHover(host);
+        rpWireFilters();
+    }
+
+    function rpBest(bills) {
+        const m = new Map();
+        bills.forEach(b => m.set(b.date, (m.get(b.date) || 0) + b.net));
+        let best = '', top = -1;
+        m.forEach((v, k) => { if(v > top) { top = v; best = k; } });
+        return best ? rpShowDate(best) + ' · ' + rpShort(top) : '—';
+    }
+
+    function rpFilters() {
+        const opts = ['<option value="">All counters</option>'].concat(
+            RP.udfs.map(u => `<option value="${escapeAsk(u)}"${u === rpUdf ? ' selected' : ''}>UDF ${escapeAsk(u)}</option>`)).join('');
+        return `
+          <div class="rp-filters">
+            <div><label for="rpF1">From</label>
+              <input type="date" id="rpF1" value="${escapeAsk(rpFrom || RP.from)}"
+                     min="${escapeAsk(RP.from)}" max="${escapeAsk(RP.to)}"></div>
+            <div><label for="rpF2">To</label>
+              <input type="date" id="rpF2" value="${escapeAsk(rpTo || RP.to)}"
+                     min="${escapeAsk(RP.from)}" max="${escapeAsk(RP.to)}"></div>
+            ${RP.udfs.length ? `<div><label for="rpF3">Counter</label><select id="rpF3">${opts}</select></div>` : ''}
+            <button type="button" onclick="rpClear()">Show everything</button>
+            <div class="sp"></div>
+            <button type="button" onclick="rpPrint()"><i class="fa-solid fa-print"></i> Print / save as PDF</button>
+          </div>`;
+    }
+
+    function rpWireFilters() {
+        const a = document.getElementById('rpF1'), b = document.getElementById('rpF2'),
+              c = document.getElementById('rpF3');
+        if(a) a.onchange = () => { rpFrom = a.value; rpPaint(); };
+        if(b) b.onchange = () => { rpTo = b.value; rpPaint(); };
+        if(c) c.onchange = () => { rpUdf = c.value; rpPaint(); };
+    }
+    function rpClear() { rpFrom = ''; rpTo = ''; rpUdf = ''; rpPaint(); }
+    function rpPrint() { window.print(); }
+
+    /* ---- the four tables ---- */
+    const RP_TABS = [['item', 'Itemwise'], ['bill', 'Billwise'], ['tax', 'Taxwise'], ['udf', 'UDF wise']];
+
+    function rpRows(which) {
+        const v = rpView();
+        if(which === 'bill') {
+            return v.bills.map(b => ({
+                no: b.no, date: rpShowDate(b.date), time: b.time || '—',
+                udf: b.udf || '—', lines: b.items.length, qty: b.qty,
+                gross: b.gross, disc: b.disc, taxable: b.gross - b.disc,
+                tax: b.tax + b.cess, net: b.payable
+            }));
+        }
+        if(which === 'item') return rpAgg(v.items, i => i.name);
+        if(which === 'tax')  return rpAgg(v.items, i => i.taxPc + '%');
+        return rpAgg(v.items, i => i.udf ? 'UDF ' + i.udf : 'Not set');
+    }
+
+    function rpCols(which) {
+        const M = (k, t) => ({ k: k, t: t, num: true, f: rpMoney });
+        const Q = (k, t) => ({ k: k, t: t, num: true, f: rpQty });
+        if(which === 'bill') return [
+            { k: 'no', t: 'Bill no' }, { k: 'date', t: 'Date' }, { k: 'time', t: 'Time' },
+            { k: 'udf', t: 'UDF' }, Q('lines', 'Lines'), Q('qty', 'Qty'),
+            M('gross', 'Gross'), M('disc', 'Discount'), M('tax', 'Tax'), M('net', 'Payable')];
+        const first = which === 'item' ? { k: 'k', t: 'Item' }
+                    : which === 'tax'  ? { k: 'k', t: 'GST rate' }
+                                       : { k: 'k', t: 'Counter' };
+        /* Cess only shows up for the trades that pay it, so the column is
+           only there when there is some - a column of zeros helps nobody. */
+        const cess = rpView().items.some(i => i.cess);
+        return [first, Q('count', 'Bills'), Q('qty', 'Qty'), M('gross', 'Gross'),
+                M('disc', 'Discount'), M('taxable', 'Taxable'), M('tax', 'Tax')]
+               .concat(cess ? [M('cess', 'Cess')] : [])
+               .concat([M('net', 'Net sale')]);
+    }
+
+    function rpTables() {
+        const tabs = RP_TABS.map(t =>
+            `<button type="button" class="rp-tab${t[0] === rpTab ? ' on' : ''}"
+               onclick="rpGoTab('${t[0]}')">${t[1]}</button>`).join('');
+        const cols = rpCols(rpTab), s = rpSorts[rpTab];
+        const rows = rpBy(rpRows(rpTab), s.k, s.dir);
+        const arrow = k => k === s.k ? (s.dir > 0 ? ' ↑' : ' ↓') : '';
+
+        const head = cols.map(c =>
+            `<th class="${c.num ? 'num' : ''}" onclick="rpSortCol('${c.k}')">${escapeAsk(c.t)}${arrow(c.k)}</th>`).join('');
+        const body = rows.map(r => '<tr>' + cols.map(c =>
+            `<td class="${c.num ? 'num' : ''}">${escapeAsk(c.f ? c.f(r[c.k] || 0) : (r[c.k] == null ? '—' : r[c.k]))}</td>`).join('') + '</tr>').join('');
+        const foot = '<tr>' + cols.map((c, i) => {
+            if(i === 0) return `<td>${rows.length} row${rows.length === 1 ? '' : 's'}</td>`;
+            if(!c.f) return '<td></td>';
+            const sum = rows.reduce((a, r) => a + (Number(r[c.k]) || 0), 0);
+            return `<td class="num">${escapeAsk(c.f(sum))}</td>`;
+        }).join('') + '</tr>';
+
+        return `
+          <div class="rp-tabs">${tabs}<div style="flex:1"></div>
+            <button type="button" class="rp-tab" onclick="rpDownload()">
+              <i class="fa-solid fa-download"></i> Download this table</button></div>
+          <div class="rp-tblwrap">
+            <table class="rp-tbl"><thead><tr>${head}</tr></thead>
+              <tbody>${body || `<tr><td colspan="${cols.length}" style="text-align:center; color:#8c97a8;">Nothing in this range.</td></tr>`}</tbody>
+              <tfoot>${foot}</tfoot></table>
+          </div>`;
+    }
+
+    function rpGoTab(k) { rpTab = k; rpPaint(); }
+    function rpSortCol(k) {
+        const s = rpSorts[rpTab];
+        if(s.k === k) s.dir = -s.dir; else { s.k = k; s.dir = (k === 'k' || k === 'no' || k === 'date') ? 1 : -1; }
+        rpPaint();
+    }
+    function rpDownload() {
+        const cols = rpCols(rpTab), s = rpSorts[rpTab];
+        const rows = rpBy(rpRows(rpTab), s.k, s.dir);
+        const esc = v => { const t = String(v == null ? '' : v);
+            return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const text = [cols.map(c => esc(c.t)).join(',')].concat(
+            rows.map(r => cols.map(c => esc(c.f ? (Math.round((Number(r[c.k]) || 0) * 100) / 100) : r[c.k])).join(','))
+        ).join('\r\n');
+        const name = 'wep-report-' + rpTab + '.csv';
+        itDownload(name, text);
+        toast('Saved as ' + name, 'ok');
+    }
 
     /* ---------- User manuals -----------------------------------------------
        Seven machines, each with three ways in: a Quick Start that walks the
