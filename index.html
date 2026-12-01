@@ -1320,6 +1320,59 @@
 .mx .content-card { padding: 22px 18px; }
 }
 
+    /* ---------- Uploaded rows that need attention ---------- */
+    .it-alert { display:flex; gap:11px; align-items:flex-start; background:#f2f7ff;
+                border:1px solid #d8e6fb; border-radius:11px; padding:11px 13px;
+                margin-bottom:12px; font-size:13px; color:#1c3f6e; }
+    .it-alert.bad { background:#fff4f3; border-color:#f8d6d2; color:#8c2a1f; }
+    .it-alert > i { margin-top:2px; }
+    .it-alert-txt { flex:1; min-width:0; }
+    .it-alert-txt b { display:block; font-size:13.5px; }
+    .it-alert-txt span { font-size:12.3px; opacity:.88; line-height:1.5; }
+    .it-alert-btns { display:flex; gap:6px; flex-wrap:wrap; flex:none; }
+    .it-alert-btns .it-more { background:#fff; white-space:nowrap; }
+
+    /* On a phone the three buttons would squeeze the sentence into one word
+       per line, so the whole bar stacks instead. */
+    @media (max-width: 680px) {
+        .it-alert { flex-wrap:wrap; }
+        .it-alert-txt { flex:1 1 100%; }
+        .it-alert-btns { flex:1 1 100%; margin-top:8px; }
+        .it-alert-btns .it-more { flex:1; text-align:center; }
+        .it-map-row label { width:84px; }
+    }
+
+    .it-tbl tr.it-bad > td { background:#fff4f3; }
+    .it-tbl tr.it-warn > td { background:#fffbf0; }
+    .it-tbl tr.it-editing > td { background:#eef7ff; }
+    .it-tbl td.cell-bad { box-shadow:inset 0 0 0 1.5px #e8766a; border-radius:4px;
+                          color:#8c2a1f; font-weight:700; }
+    .it-tbl td.cell-warn { box-shadow:inset 0 0 0 1.5px #e8c46a; border-radius:4px; }
+    .it-tbl tr.it-note > td { padding-top:0; border-top:none; }
+    .it-tbl tr.it-note { cursor:pointer; }
+    .it-tbl tr.it-note:hover > td { filter:brightness(.975); }
+    .it-note .it-x, .it-note .it-w { display:inline-flex; align-items:center; gap:5px;
+                 font-size:11.5px; font-weight:600; margin:0 9px 3px 0; line-height:1.5; }
+    .it-note .it-x { color:#b23b2c; }
+    .it-note .it-w { color:#9a7320; }
+    .it-note i { font-size:10.5px; }
+
+    /* which column of the sheet became which box */
+    .it-map { background:#fff; border:1px solid #e3e8ef; border-radius:11px;
+              padding:12px 14px; margin-bottom:12px; }
+    .it-map h5 { margin:0 0 3px; font-size:13px; color:var(--text-primary); }
+    .it-map p { margin:0 0 10px; font-size:12px; color:var(--text-secondary); line-height:1.5; }
+    .it-map-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:8px; }
+    .it-map-row { display:flex; align-items:center; gap:7px; font-size:12px; }
+    .it-map-row label { flex:none; width:96px; color:var(--text-secondary);
+                        white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .it-map-row label b { color:#d63031; }
+    .it-map-row select { flex:1; min-width:0; padding:6px 7px; border:1px solid #dbe3ee;
+                         border-radius:7px; font-size:12px; font-family:var(--font-stack);
+                         background:#fff; }
+    .it-map-foot { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:11px; }
+    .it-map-ign { font-size:11.5px; color:#8a94a6; line-height:1.5; }
+
     .xf-code { font-size:38px; font-weight:800; letter-spacing:7px; text-align:center;
                background:#f3f8ff; border:1px solid #d6e4fb; border-radius:11px;
                padding:14px 8px; color:#0b3f8c; margin:4px 0 8px; word-break:break-all; }
@@ -1650,6 +1703,31 @@
             back.querySelector('.ask-no').onclick  = () => done(false);
             back.querySelector('.ask-yes').onclick = () => done(true);
             back.onclick = e => { if(e.target === back) done(false); };
+            document.body.appendChild(back);
+        });
+    }
+
+    /* Same dialog, but with a row of named choices instead of yes and no.
+       Returns the value picked, or '' if the customer backed out. */
+    function askChoice(title, text, choices) {
+        return new Promise(resolve => {
+            const back = document.createElement('div');
+            back.className = 'ask-back';
+            back.innerHTML =
+                '<div class="ask-box">' +
+                  '<h4>' + escapeAsk(title) + '</h4>' +
+                  '<p>' + escapeAsk(text) + '</p>' +
+                  '<div class="ask-row">' +
+                    '<button class="ask-no">Cancel</button>' +
+                    choices.map((c, i) =>
+                      '<button class="' + (i === choices.length - 1 ? 'ask-yes' : 'ask-no') +
+                      '" data-v="' + escapeAsk(c[0]) + '">' + escapeAsk(c[1]) + '</button>').join('') +
+                  '</div>' +
+                '</div>';
+            const done = v => { back.remove(); resolve(v); };
+            back.querySelector('.ask-no').onclick = () => done('');
+            back.querySelectorAll('[data-v]').forEach(b => { b.onclick = () => done(b.dataset.v); });
+            back.onclick = e => { if(e.target === back) done(''); };
             document.body.appendChild(back);
         });
     }
@@ -3571,16 +3649,20 @@
               <i class="fa-solid fa-paper-plane"></i> Send to POS device
             </button>
             <button class="it-btn it-ghost" onclick="document.getElementById('itFile').click()">
-              <i class="fa-solid fa-file-import"></i> Upload existing CSV
+              <i class="fa-solid fa-file-import"></i> Upload Excel or CSV
             </button>
             <button class="it-btn it-danger" onclick="itClear()">
               <i class="fa-solid fa-trash"></i> Clear all
             </button>
-            <input type="file" id="itFile" accept=".csv,text/csv" style="display:none;"
-                   onchange="itImport(this)">
+            <input type="file" id="itFile" style="display:none;" onchange="itImport(this)"
+                   accept=".xlsx,.xlsm,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
           </div>`, () => openItemBuilder(app));
 
+        itOnlyBad = false;
+        if(!itUp || itUp.app !== itApp) itUp = null;
+        itRecheck();
         itRender();
+        if(itUp) itShowMap(false);
         gdMountPanel();
     }
 
@@ -3643,6 +3725,7 @@
         if(itEdIx >= 0) { itList()[itEdIx] = it; toast('Item updated', 'ok'); itCancelEdit(); }
         else            { itList().push(it);     toast('Item added', 'ok'); itWrite(null); }
 
+        itRecheck();
         itRender();
         const first = document.getElementById('it_' + sp.req[0].k);
         if(first) first.focus();
@@ -3674,6 +3757,7 @@
         if(!it) return;
         if(!await askConfirm('Remove item', 'Remove "' + (it.name || '') + '" from the list?', 'Remove')) return;
         itList().splice(i, 1);
+        itRecheck();
         if(itEdIx === i) { itCancelEdit(); return; }
         if(itEdIx > i) itEdIx--;
         itRender();
@@ -3685,32 +3769,68 @@
         if(!wrap) return;
 
         if(!list.length) {
+            itIssues = [];
             wrap.innerHTML = `<div class="it-empty">
                 <i class="fa-regular fa-rectangle-list" style="font-size:26px; display:block; margin-bottom:8px; color:#c7cfdb;"></i>
-                No items yet. Add your first one above, or upload a CSV you already have.
+                No items yet. Add your first one above, or upload an Excel sheet or CSV you already have.
               </div>`;
             return;
         }
 
+        if(itIssues.length !== list.length) itRecheck();
+
         const rows = list.map((it, i) => {
+            const iss = itIssues[i] || { bad: [], warn: [] };
+            if(itOnlyBad && !iss.bad.length && !iss.warn.length) return '';
             const auto = sp.auto ? sp.auto(it, i) : {};
             const cell = k => escapeAsk(String(it[k] != null && it[k] !== '' ? it[k] : (auto[k] || '')));
             /* the local-script column is drawn in the printer's own font */
-            const cls = k => (k === 'local' && sp.lang) ? ` class="leg-${sp.lang}"` : '';
-            return `<tr${i === itEdIx ? ' style="background:#eef7ff;"' : ''}>
+            const cls = k => (k === 'local' && sp.lang) ? `leg-${sp.lang}` : '';
+            const sick = {};
+            iss.bad.forEach(e => { sick[e.k] = 'bad'; });
+            iss.warn.forEach(e => { if(!sick[e.k]) sick[e.k] = 'warn'; });
+
+            const state = iss.bad.length ? ' it-bad' : (iss.warn.length ? ' it-warn' : '');
+            const note = (iss.bad.length || iss.warn.length) ? `
+                <tr class="it-note${state}" onclick="itEdit(${i})" title="Click to fix this row">
+                  <td></td>
+                  <td colspan="${sp.show.length + 1}">
+                    ${iss.bad.map(e => `<span class="it-x"><i class="fa-solid fa-circle-exclamation"></i>${escapeAsk(e.msg)}</span>`).join('')}
+                    ${iss.warn.map(e => `<span class="it-w"><i class="fa-solid fa-circle-info"></i>${escapeAsk(e.msg)}</span>`).join('')}
+                  </td>
+                </tr>` : '';
+
+            return `<tr class="${i === itEdIx ? 'it-editing' : ''}${state}">
                 <td style="color:var(--text-secondary);">${i + 1}</td>
-                ${sp.show.map(c => `<td${cls(c[0])}>${cell(c[0])}</td>`).join('')}
+                ${sp.show.map(c => `<td class="${cls(c[0])}${sick[c[0]] ? ' cell-' + sick[c[0]] : ''}">${cell(c[0])}</td>`).join('')}
                 <td style="white-space:nowrap;">
                   <button class="it-del" style="color:var(--accent-blue);" title="Edit"
                           onclick="itEdit(${i})"><i class="fa-solid fa-pen"></i></button>
                   <button class="it-del" title="Remove"
                           onclick="itRemove(${i})"><i class="fa-solid fa-trash"></i></button>
-                </td></tr>`;
+                </td></tr>${note}`;
         }).join('');
 
-        wrap.innerHTML = `
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:13.5px;">${list.length} item${list.length > 1 ? 's' : ''}</strong>
+        const nBad = itBadCount(), nWarn = itWarnCount(), nFix = itFixable();
+        const banner = (nBad || nWarn) ? `
+          <div class="it-alert${nBad ? ' bad' : ''}">
+            <i class="fa-solid ${nBad ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i>
+            <div class="it-alert-txt">
+              <b>${nBad ? nBad + ' row' + (nBad > 1 ? 's' : '') + ' need' + (nBad > 1 ? '' : 's') + ' fixing' : 'Everything will save'}</b>
+              <span>${nBad ? 'Red rows are listed below with the reason. Fix them here \u2014 the rest are fine.'
+                           : nWarn + ' row' + (nWarn > 1 ? 's' : '') + ' changed slightly on the way in.'}</span>
+            </div>
+            <div class="it-alert-btns">
+              ${nFix ? `<button class="it-more" onclick="itFixAll()"><i class="fa-solid fa-wand-magic-sparkles"></i> Fix ${nFix} automatically</button>` : ''}
+              <button class="it-more" onclick="itToggleBad()">${itOnlyBad ? 'Show all rows' : 'Show only these'}</button>
+              ${nBad ? `<button class="it-more" onclick="itDropBad()">Remove ${nBad}</button>` : ''}
+            </div>
+          </div>` : '';
+
+        wrap.innerHTML = banner + `
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:10px; flex-wrap:wrap;">
+            <strong style="font-size:13.5px;">${list.length} item${list.length > 1 ? 's' : ''}${
+              nBad ? ` <span style="color:#d63031;">\u00b7 ${nBad} with problems</span>` : ''}</strong>
             ${itEdIx >= 0 ? '<button class="it-more" onclick="itCancelEdit()">Cancel edit</button>' : ''}
           </div>
           <div style="overflow-x:auto; border:1px solid #e3e8ef; border-radius:10px;">
@@ -3719,6 +3839,10 @@
               <tbody>${rows}</tbody>
             </table>
           </div>`;
+
+        /* The table is rebuilt whenever a row changes, so the column summary
+           has to be put back or it vanishes on the first edit. */
+        if(itUp && itUp.app === itApp) itShowMap(itMapOpen);
     }
 
     async function itClear() {
@@ -3726,7 +3850,12 @@
         if(!await askConfirm('Clear the list',
             'All ' + itList().length + ' items will be removed. This cannot be undone.', 'Clear all')) return;
         itData[itApp] = [];
+        itUp = null; itOnlyBad = false;
         itCancelEdit();
+        itRecheck();
+        itRender();
+        const box = document.getElementById('itMapBox');
+        if(box) box.remove();
         toast('List cleared', 'ok');
     }
 
@@ -3951,9 +4080,32 @@
             .join('\r\n');
     }
 
-    function itExport() {
-        const sp = itSpec(), list = itList();
-        if(!list.length) { toast('Add at least one row first', 'warn'); return; }
+    /* A row the printer cannot read would be loaded and then silently
+       ignored on the machine, so the file is held back until it is sound. */
+    async function itBlocked(what) {
+        itRecheck();
+        const n = itBadCount();
+        if(!n) return false;
+        const go = await askChoice(n + ' row' + (n > 1 ? 's' : '') + ' cannot go to the machine',
+            'They are marked in red below with the reason. Fix them, or leave them out of ' + what + '.',
+            [['drop', 'Leave those ' + n + ' out'], ['show', 'Show me the rows']]);
+        if(go === 'drop') {
+            itData[itApp] = itList().filter((x, i) => !itIssues[i] || !itIssues[i].bad.length);
+            itCancelEdit(); itRecheck(); itRender();
+            return itList().length === 0;
+        }
+        itOnlyBad = true;
+        itRender();
+        const first = document.querySelector('.it-tbl tr.it-bad');
+        if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return true;
+    }
+
+    async function itExport() {
+        const sp = itSpec();
+        if(!itList().length) { toast('Add at least one row first', 'warn'); return; }
+        if(await itBlocked('the file')) return;
+        const list = itList();
         itDownload(sp.file, itCsvText());
         toast(list.length + ' row' + (list.length > 1 ? 's' : '') + ' saved to ' + sp.file, 'ok');
     }
@@ -3980,8 +4132,10 @@
     }
 
     async function itSendToDevice() {
-        const sp = itSpec(), list = itList();
-        if(!list.length) { toast('Add at least one row first', 'warn'); return; }
+        const sp = itSpec();
+        if(!itList().length) { toast('Add at least one row first', 'warn'); return; }
+        if(await itBlocked('what is sent')) return;
+        const list = itList();
         const btn = document.getElementById('itSendBtn');
         if(btn) { btn.disabled = true; btn.style.opacity = '.6'; }
         try {
@@ -4106,6 +4260,605 @@
     }
 
     /* Splits one CSV line, honouring "quoted, fields". */
+    /* ---------- Reading whatever the customer uploads ----------------------
+       Shops keep their price list in whatever they have: the sheet the
+       printer exported, a sheet their accountant made, a CSV from some other
+       till. So the file is read first and judged afterwards - every row comes
+       in, and the ones with something wrong are shown in red with the reason,
+       to be fixed in the table rather than back in Excel.
+
+       .xlsx is a ZIP of XML. The browser can inflate it on its own, so there
+       is no library to load and this still works with no network. */
+
+    function xlInflate(buf, method) {
+        if(method === 0) return Promise.resolve(buf);          // stored
+        if(typeof DecompressionStream === 'undefined')
+            return Promise.reject(new Error('nozip'));
+        const s = new Blob([buf]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        return new Response(s).arrayBuffer().then(a => new Uint8Array(a));
+    }
+
+    /* Walk the ZIP's central directory rather than scanning for signatures,
+       which is what trips on a file that has a comment at the end. */
+    function xlEntries(u8) {
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        let eocd = -1;
+        for(let i = u8.length - 22; i >= 0 && i > u8.length - 70000; i--) {
+            if(dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+        }
+        if(eocd < 0) throw new Error('notzip');
+        const count = dv.getUint16(eocd + 10, true);
+        let p = dv.getUint32(eocd + 16, true);
+        const out = {};
+        for(let n = 0; n < count && p + 46 <= u8.length; n++) {
+            if(dv.getUint32(p, true) !== 0x02014b50) break;
+            const method = dv.getUint16(p + 10, true);
+            const csize  = dv.getUint32(p + 20, true);
+            const nlen   = dv.getUint16(p + 28, true);
+            const elen   = dv.getUint16(p + 30, true);
+            const clen   = dv.getUint16(p + 32, true);
+            const lho    = dv.getUint32(p + 42, true);
+            const name   = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nlen));
+            out[name] = { method: method, csize: csize, lho: lho };
+            p += 46 + nlen + elen + clen;
+        }
+        return out;
+    }
+
+    function xlFile(u8, ent) {
+        if(!ent) return Promise.resolve('');
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        const nlen = dv.getUint16(ent.lho + 26, true);
+        const elen = dv.getUint16(ent.lho + 28, true);
+        const from = ent.lho + 30 + nlen + elen;
+        return xlInflate(u8.subarray(from, from + ent.csize), ent.method)
+            .then(b => new TextDecoder().decode(b));
+    }
+
+    const xlUnesc = s => String(s)
+        .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+        .replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCharCode(+d))
+        .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
+        .replace(/&amp;/g, '&');
+
+    /* A1 -> 0, B1 -> 1, AA1 -> 26 */
+    function xlCol(ref) {
+        let n = 0;
+        for(let i = 0; i < ref.length; i++) {
+            const c = ref.charCodeAt(i);
+            if(c < 65 || c > 90) break;
+            n = n * 26 + (c - 64);
+        }
+        return n - 1;
+    }
+
+    function xlShared(xml) {
+        const out = [];
+        const si = xml.match(/<si>[\s\S]*?<\/si>|<si\/>/g) || [];
+        si.forEach(s => {
+            const parts = s.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [];
+            out.push(parts.map(t => xlUnesc(t.replace(/<[^>]+>/g, ''))).join(''));
+        });
+        return out;
+    }
+
+    function xlSheet(xml, shared) {
+        const rows = [];
+        const rowRx = /<row[^>]*>([\s\S]*?)<\/row>|<row[^>]*\/>/g;
+        let rm;
+        while((rm = rowRx.exec(xml))) {
+            const body = rm[1] || '';
+            const cells = [];
+            const cRx = /<c([^>]*)>([\s\S]*?)<\/c>|<c([^>]*)\/>/g;
+            let cm;
+            while((cm = cRx.exec(body))) {
+                const attr = cm[1] || cm[3] || '', inner = cm[2] || '';
+                const ref = (attr.match(/r="([A-Z]+)\d+"/) || [])[1];
+                const typ = (attr.match(/t="([^"]+)"/) || [])[1] || 'n';
+                let val = '';
+                if(typ === 'inlineStr') {
+                    val = (inner.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || [])
+                          .map(t => xlUnesc(t.replace(/<[^>]+>/g, ''))).join('');
+                } else {
+                    const v = inner.match(/<v[^>]*>([\s\S]*?)<\/v>/);
+                    val = v ? xlUnesc(v[1]) : '';
+                    if(typ === 's') val = shared[+val] || '';
+                    else if(typ === 'b') val = (val === '1') ? 'TRUE' : 'FALSE';
+                    else if(val !== '' && !isNaN(val)) {
+                        /* 10.199999999999999 is how a spreadsheet stores 10.2 */
+                        const num = parseFloat(val);
+                        val = Math.abs(num) < 1e15 ? String(parseFloat(num.toFixed(10))) : val;
+                    }
+                }
+                const at = ref != null ? xlCol(ref) : cells.length;
+                while(cells.length < at) cells.push('');
+                cells[at] = val;
+            }
+            rows.push(cells);
+        }
+        return rows;
+    }
+
+    /* Returns the first worksheet as rows of plain strings. */
+    function xlRead(buf) {
+        const u8 = new Uint8Array(buf);
+        if(!(u8[0] === 0x50 && u8[1] === 0x4B)) {
+            if(u8[0] === 0xD0 && u8[1] === 0xCF) return Promise.reject(new Error('oldxls'));
+            return Promise.reject(new Error('notzip'));
+        }
+        let ents;
+        try { ents = xlEntries(u8); } catch(e) { return Promise.reject(e); }
+
+        /* the first sheet in the workbook's own order, not sheet1.xml by name */
+        return xlFile(u8, ents['xl/workbook.xml']).then(wb => {
+            const rid = (wb.match(/<sheet[^>]*r:id="([^"]+)"/) || [])[1];
+            return xlFile(u8, ents['xl/_rels/workbook.xml.rels']).then(rels => {
+                let target = 'xl/worksheets/sheet1.xml';
+                if(rid) {
+                    const rx = new RegExp('<Relationship[^>]*Id="' + rid + '"[^>]*Target="([^"]+)"');
+                    const t = (rels.match(rx) || [])[1];
+                    if(t) target = t.indexOf('/') === 0 ? t.slice(1)
+                                 : (t.indexOf('xl/') === 0 ? t : 'xl/' + t);
+                }
+                if(!ents[target]) {
+                    target = Object.keys(ents).filter(k => /^xl\/worksheets\/.*\.xml$/.test(k)).sort()[0];
+                }
+                if(!target) throw new Error('nosheet');
+                return xlFile(u8, ents['xl/sharedStrings.xml']).then(ss =>
+                    xlFile(u8, ents[target]).then(sh => xlSheet(sh, xlShared(ss))));
+            });
+        });
+    }
+
+    /* CSV, semicolon-or-tab separated included, because that is what a sheet
+       saved in a European locale gives you. */
+    function impCsvRows(text) {
+        text = text.replace(/^﻿/, '');
+        const first = (text.split(/\r?\n/)[0] || '');
+        const sep = (first.split(';').length > first.split(',').length) ? ';'
+                  : (first.split('\t').length > first.split(',').length) ? '\t' : ',';
+        const rows = [];
+        let cur = [], cell = '', q = false;
+        for(let i = 0; i < text.length; i++) {
+            const c = text[i];
+            if(q) {
+                if(c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+                else if(c === '"') q = false;
+                else cell += c;
+            } else if(c === '"') q = true;
+            else if(c === sep) { cur.push(cell); cell = ''; }
+            else if(c === '\n') { cur.push(cell); rows.push(cur); cur = []; cell = ''; }
+            else if(c !== '\r') cell += c;
+        }
+        if(cell !== '' || cur.length) { cur.push(cell); rows.push(cur); }
+        return rows;
+    }
+
+    /* ---------- Working out which column is which --------------------------
+       The printer's own export matches the headings exactly. Anything else -
+       a shop's own sheet, an accountant's, another till's - will not, so each
+       field also carries the names people actually use for it. Matching is
+       done on letters and digits only, so "Item Name", "ITEM_NAME" and
+       "itemname" are all the same heading. */
+    const IMP_WORDS = {
+      name:   ['itemname', 'itemshortname', 'shortname', 'productname', 'product', 'item',
+               'name', 'description', 'itemdescription', 'particulars', 'goods', 'menuitem',
+               'departmentname', 'customername', 'partyname', 'material', 'articlename'],
+      long:   ['itemlongname', 'longname', 'fullname', 'printname', 'billname'],
+      short:  ['shortcode', 'itemshortcode', 'abbr'],
+      code:   ['itemcode', 'code', 'icode', 'plu', 'plucode', 'sku', 'skucode',
+               'productcode', 'itemid', 'partno', 'partnumber', 'articlecode'],
+      sl:     ['slno', 'sno', 'srno', 'serialno', 'sl', 'si', 'serial', 'number',
+               'itemno', 'sno1', 'recordno', 'line'],
+      uom:    ['uom', 'unit', 'itemunit', 'unitofmeasure', 'unitofmeasurement', 'uqc',
+               'measure', 'units', 'packing'],
+      uom2:   ['secondaryuom', 'itemunit2', 'unit2', 'uom2', 'altunit', 'alternateunit'],
+      conv:   ['uomconversion', 'u1u2relation', 'conversion', 'convfactor', 'relation',
+               'conversionfactor'],
+      rate:   ['rate', 'rate1', 'ratte1', 'retailprice', 'price', 'sellingprice', 'saleprice',
+               'salerate', 'unitprice', 'sellprice', 'sp', 'amount', 'value'],
+      rate2:  ['rate2', 'ratte2', 'priceb', 'secondprice', 'rateb'],
+      rate3:  ['rate3', 'ratte3', 'pricec', 'thirdprice', 'ratec'],
+      mrp:    ['mrp', 'maximumretailprice', 'listprice', 'printrate'],
+      ws:     ['wholesaleprice', 'wholesale', 'wsprice', 'bulkprice', 'wholesalerate'],
+      cost:   ['costprice', 'cost', 'purchaseprice', 'purchaserate', 'cp', 'buyingprice'],
+      purchase: ['purchaserate', 'purchaseprice', 'costprice', 'cost', 'cp'],
+      cgst:   ['cgstrate', 'cgst', 'cgstpercent', 'cgstper'],
+      sgst:   ['sgstrate', 'sgst', 'sgstpercent', 'sgstper'],
+      igst:   ['igstrate', 'igst', 'igstpercent', 'igstper'],
+      tax:    ['tax', 'taxrate', 'taxpercent', 'gst', 'gstrate', 'gstpercent', 'vat', 'taxper'],
+      /* the general words come last, so a sheet with both Tax 1 and Tax 2
+         keeps them apart while one that only says "GST %" still lands */
+      tax1:   ['tax1', 'taxa', 'firsttax', 'tax', 'taxrate', 'gst', 'gstrate', 'gstpercent', 'vat'],
+      tax2:   ['tax2', 'taxb', 'secondtax'],
+      cess:   ['cess', 'cessrate', 'cesspercent'],
+      cessamt:['cessamount', 'cessamt'],
+      acess:  ['additionalcessamount', 'additionalcess', 'addlcess'],
+      disc:   ['discount', 'disc', 'discountpercent', 'discper', 'rebate'],
+      hsn:    ['hsn', 'hsncode', 'hsnsac', 'sac', 'saccode', 'hsnno'],
+      qty:    ['quantity', 'qty', 'stock', 'openingstock', 'currentstock', 'availablestock',
+               'instock', 'stockqty'],
+      stock:  ['stock', 'quantity', 'qty', 'openingstock', 'currentstock', 'availablestock'],
+      min:    ['minimumstock', 'minstock', 'reorderlevel', 'minqty', 'minimumqty'],
+      barcode:['barcode', 'barcodeno', 'ean', 'eancode', 'upc', 'upccode', 'scancode'],
+      dept:   ['department', 'departmentcode', 'deparmentcode', 'dept', 'deptcode',
+               'departmentname', 'group', 'groupname'],
+      cat:    ['categorycode', 'category', 'subcategory', 'categoryname'],
+      brand:  ['brandcode', 'brand', 'brandname', 'make'],
+      local:  ['itemnamehindi', 'itemnametamil', 'hindiname', 'tamilname', 'localname',
+               'regionalname', 'secondname', 'languagename'],
+      taxtype:['taxtype', 'billtype', 'salestype'],
+      menu:   ['menucode', 'menu', 'menuno'],
+      supply: ['supplytype', 'supply', 'servicetype'],
+      phone:  ['phonenumber', 'phone', 'phoneno', 'mobile', 'mobileno', 'mobilenumber',
+               'contact', 'contactno', 'contactnumber', 'cell'],
+      addr:   ['address', 'addr', 'location', 'addressline', 'city'],
+      gstin:  ['gstin', 'gstno', 'gstnumber', 'gstinno', 'taxid'],
+      amt:    ['amountlimit', 'creditlimit', 'limit', 'maxcredit'],
+      days:   ['dayslimit', 'creditdays', 'days', 'duedays'],
+      bal:    ['balance', 'openingbalance', 'outstanding', 'duebalance'],
+      credit: ['allowcredit', 'credit', 'creditallowed'],
+      fav:    ['favorite', 'favourite', 'fav'],
+      active: ['active', 'status', 'enabled', 'isactive'],
+      img:    ['imageurl', 'image', 'photo', 'picture', 'imglink']
+    };
+
+    /* Nobody writes "Millilitre" on a price list. These are the short forms
+       shops use, pointed at the names the printer's own unit table holds. */
+    const UNIT_ALIAS = [
+      [['kg', 'kgs', 'kilo', 'kilos', 'kilogram', 'kilograms', 'kgram', 'kgm'], ['kgram', 'kilogram']],
+      [['g', 'gm', 'gms', 'gram', 'grams', 'grm'], ['gram']],
+      [['l', 'lt', 'ltr', 'ltrs', 'litre', 'liter', 'litres', 'liters'], ['litre']],
+      [['ml', 'mls', 'mlitre', 'milliliter', 'millilitre', 'mililitre'], ['mlitre', 'millilitre']],
+      [['pkt', 'pkts', 'pack', 'packs', 'packet', 'packets', 'pouch'], ['packet']],
+      [['pc', 'pcs', 'piece', 'pieces', 'ea', 'each'], ['piece', 'number']],
+      [['no', 'nos', 'number', 'numbers', 'unit', 'units', 'qty'], ['number', 'piece']],
+      [['box', 'boxes', 'ctn', 'carton', 'cartons'], ['box']],
+      [['bag', 'bags', 'bora', 'sack', 'sacks'], ['bag']],
+      [['dz', 'doz', 'dozen', 'dozens'], ['dozen']],
+      [['m', 'mtr', 'mtrs', 'metre', 'meter', 'metres', 'meters'], ['metre']],
+      [['btl', 'bottle', 'bottles'], ['bottle']],
+      [['plate', 'plates', 'plt'], ['plate']],
+      [['sheet', 'sheets', 'sht'], ['sheet']],
+      [['sachet', 'sachets', 'sch', 'satchet'], ['sachet']]
+    ];
+
+    const impNorm = s => String(s == null ? '' : s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+
+    /* How well one heading fits one field: 3 exact on the printer's own
+       heading, 2 exact on a known alias, 1 if the alias is contained. */
+    function impScore(head, key, ownHead) {
+        const h = impNorm(head);
+        if(!h) return 0;
+        if(ownHead && h === impNorm(ownHead)) return 3;
+        const list = IMP_WORDS[key] || [];
+        if(list.indexOf(h) >= 0) return 2;
+        for(let i = 0; i < list.length; i++) {
+            const w = list[i];
+            if(w.length >= 4 && (h === w || h.indexOf(w) === 0 ||
+                                 (h.indexOf(w) > 0 && h.length <= w.length + 6))) return 1;
+        }
+        return 0;
+    }
+
+    /* Which columns a header row would fill in, best field per column. */
+    function impMatch(head, sp) {
+        const own = {};
+        (sp.cols || []).forEach(([h, k]) => { if(own[k] == null) own[k] = h; });
+        const keys = Object.keys(own);
+        const taken = {}, map = {}, used = [];
+        const pairs = [];
+        head.forEach((h, c) => keys.forEach(k => {
+            const s = impScore(h, k, own[k]);
+            if(s > 0) pairs.push({ c: c, k: k, s: s });
+        }));
+        /* strongest match first, so an exact heading beats a loose alias */
+        pairs.sort((a, b) => b.s - a.s || a.c - b.c);
+        pairs.forEach(p => {
+            if(map[p.k] != null || taken[p.c]) return;
+            map[p.k] = p.c; taken[p.c] = p.k; used.push(p.s);
+        });
+        return { map: map, taken: taken,
+                 score: used.reduce((a, b) => a + b, 0), hits: used.length };
+    }
+
+    /* The heading is not always the first line - sheets start with a title, a
+       blank row, a logo. Take the line in the first ten that names the most
+       fields. */
+    function impHeader(rows, sp) {
+        let best = { row: -1, hits: 0, score: 0, map: {}, taken: {} };
+        const look = Math.min(rows.length, 10);
+        for(let r = 0; r < look; r++) {
+            const m = impMatch(rows[r] || [], sp);
+            if(m.hits > best.hits || (m.hits === best.hits && m.score > best.score)) {
+                best = { row: r, hits: m.hits, score: m.score, map: m.map, taken: m.taken };
+            }
+        }
+        /* One recognised heading is still better than guessing by position;
+           it just means the mapping is worth showing to the customer. */
+        if(best.hits < 1) return null;
+        best.sure = best.hits >= Math.min(2, (sp.req || []).length);
+        return best;
+    }
+
+    /* With no heading at all the columns are read in the order the printer's
+       own file uses, which is what a sheet exported from it looks like once
+       somebody has deleted the top line. */
+    function impPositional(sp) {
+        const map = {}, taken = {};
+        (sp.cols || []).forEach(([h, k], i) => { if(map[k] == null) { map[k] = i; taken[i] = k; } });
+        return { row: -1, map: map, taken: taken, positional: true, sure: false };
+    }
+
+    const impCell = (row, at) => (at == null || row[at] == null) ? '' : String(row[at]).trim();
+
+    /* A column of 1,2,3... is a line number, not an item code. */
+    function impFixSerial(rows, from, sp, plan) {
+        const hasSl = (sp.cols || []).some(c => c[1] === 'sl');
+        const at = plan.map.code;
+        if(!hasSl || at == null || plan.map.sl != null) return;
+        let run = true, n = 0;
+        for(let r = from; r < rows.length && n < 25; r++) {
+            const v = impCell(rows[r], at);
+            if(v === '') continue;
+            n++;
+            if(String(parseInt(v, 10)) !== v || parseInt(v, 10) !== n) { run = false; break; }
+        }
+        if(run && n >= 3) {
+            delete plan.map.code;
+            plan.map.sl = at;
+            plan.taken[at] = 'sl';
+        }
+    }
+
+    function impRows(rows, sp) {
+        const plan = impHeader(rows, sp) || impPositional(sp);
+        const from = plan.row + 1;
+        impFixSerial(rows, from, sp, plan);
+
+        const items = [], skipped = [];
+        for(let r = from; r < rows.length; r++) {
+            const row = rows[r] || [];
+            if(!row.some(c => String(c == null ? '' : c).trim() !== '')) continue;
+            const it = { _row: r + 1 };
+            Object.keys(plan.map).forEach(k => { it[k] = impCell(row, plan.map[k]); });
+            /* a row with nothing in any mapped column is somebody's note */
+            if(!Object.keys(plan.map).some(k => it[k] !== '')) { skipped.push(r + 1); continue; }
+            items.push(it);
+        }
+
+        const headRow = plan.row >= 0 ? (rows[plan.row] || []) : [];
+        const ignored = headRow.map((h, c) => plan.taken[c] ? null : String(h || '').trim())
+                               .filter(h => h);
+        return { items: items, plan: plan, ignored: ignored, skipped: skipped,
+                 positional: !!plan.positional, sure: !!plan.sure,
+                 matched: Object.keys(plan.map).length };
+    }
+
+    /* ---------- Checking the rows ------------------------------------------
+       An uploaded sheet is never turned away: every row comes in, and each
+       one is measured against what this particular machine can take. A row
+       that cannot go to the printer as it stands is shown in red with the
+       reason, so it is fixed in the table in front of the customer rather
+       than back in Excel.
+
+       "bad" stops the file being written; "warn" only says something looks
+       odd. Where a problem has one obvious repair the row carries a fix, and
+       the Fix button applies all of them at once. */
+
+    const PCT_KEYS = { tax: 1, tax1: 1, tax2: 1, cgst: 1, sgst: 1, igst: 1, cess: 1, disc: 1 };
+
+    function itFieldDefs(sp) {
+        return (sp.req || []).map(f => ({ f: f, need: true }))
+            .concat((sp.opt || []).map(f => ({ f: f, need: false })));
+    }
+
+    /* Cut at a space where there is one near the end, so "Sunflower Oil 1
+       Litre Pouch" becomes "Sunflower Oil" rather than "Sunflower Oil 1 ". */
+    function itTrimTo(s, cap) {
+        const t = String(s || '').trim();
+        if(t.length <= cap) return t;
+        const cut = t.slice(0, cap);
+        const sp = cut.lastIndexOf(' ');
+        return (sp >= Math.floor(cap * 0.6) ? cut.slice(0, sp) : cut).trim();
+    }
+
+    const itAscii = s => /^[\x20-\x7E]*$/.test(String(s || ''));
+    const itClean = s => String(s || '').replace(/[^\x20-\x7E]/g, '').replace(/\s+/g, ' ').trim();
+
+    /* "KG", "kgs", "K.Gram" all mean the same shelf. */
+    function itNearest(val, list, units) {
+        const v = impNorm(val);
+        if(!v) return '';
+        let hit = list.filter(o => impNorm(o) === v)[0];
+        if(hit) return hit;
+
+        if(units) {
+            /* "kg" is not a shortening of "Kilogram" by letters, so the short
+               forms are looked up rather than guessed. Without this, "K.Gram"
+               matches "Gram" - the wrong shelf by a factor of a thousand. */
+            for(let i = 0; i < UNIT_ALIAS.length; i++) {
+                if(UNIT_ALIAS[i][0].indexOf(v) < 0) continue;
+                const want = UNIT_ALIAS[i][1];
+                for(let j = 0; j < want.length; j++) {
+                    hit = list.filter(o => impNorm(o) === want[j])[0];
+                    if(hit) return hit;
+                }
+                return '';                 /* a known unit this machine lacks */
+            }
+        }
+
+        hit = list.filter(o => impNorm(o).indexOf(v) === 0 || v.indexOf(impNorm(o)) === 0)[0];
+        if(hit) return hit;
+        return list.filter(o => impNorm(o).indexOf(v) >= 0 || v.indexOf(impNorm(o)) >= 0)[0] || '';
+    }
+
+    function itOptsFor(f, sp) {
+        if(f.units) return unitsFor(sp.unitGroup || 'bp').map(u => u.name);
+        if(f.depts) return deptNames();
+        return f.opts || sp.uoms || [];
+    }
+
+    function itCheckRow(it, i, sp, seenCode, seenName) {
+        const bad = [], warn = [];
+        const add = (list, k, msg, fix) => list.push({ k: k, msg: msg, fix: fix || null });
+
+        itFieldDefs(sp).forEach(({ f, need }) => {
+            const raw = it[f.k] == null ? '' : String(it[f.k]).trim();
+
+            if(need && raw === '') {
+                add(bad, f.k, f.label + ' is empty');
+                return;
+            }
+            if(raw === '') return;
+
+            const cap = f.max || (f.k === 'name' ? sp.nameMax : 0);
+            if(cap && raw.length > cap) {
+                add(bad, f.k, f.label + ' is longer than ' + cap + ' characters',
+                    o => { o[f.k] = itTrimTo(raw, cap); });
+            }
+
+            /* The printer writes these files byte by byte in plain ASCII, so a
+               rupee sign or a Devanagari letter cannot reach it. */
+            if(sp.wbp && f.k !== 'local' && !itAscii(raw)) {
+                const c = itClean(raw);
+                add(bad, f.k, f.label + ' has characters the printer cannot print',
+                    c ? (o => { o[f.k] = c.slice(0, cap || 99); }) : null);
+            }
+
+            if(f.type === 'num' || (sp.num || []).indexOf(f.k) >= 0) {
+                const n = Number(String(raw).replace(/[, ₹]/g, ''));
+                if(!isFinite(n) || String(raw).replace(/[, ₹]/g, '').trim() === '') {
+                    add(bad, f.k, f.label + ' is not a number ("' + raw + '")');
+                } else {
+                    if(n < 0) add(bad, f.k, f.label + ' cannot be below zero');
+                    else if(PCT_KEYS[f.k] && n > 100)
+                        add(bad, f.k, f.label + ' is over 100%');
+                    if(String(n) !== raw)
+                        add(warn, f.k, f.label + ' read as ' + n, o => { o[f.k] = String(n); });
+                }
+            }
+
+            if(f.type === 'sel') {
+                const opts = itOptsFor(f, sp);
+                if(opts.indexOf(raw) < 0) {
+                    const near = opts.length ? itNearest(raw, opts, !!f.units) : '';
+                    if(near) {
+                        add(bad, f.k, f.label + ' "' + raw + '" is not on this machine' +
+                            ' — did you mean ' + near + '?', o => { o[f.k] = near; });
+                    } else if(f.depts) {
+                        /* A sheet usually arrives before anybody has typed the
+                           department list in. Rather than redden every row,
+                           offer to take the departments from the sheet. */
+                        add(bad, f.k, 'Department "' + raw + '" is not in your list yet',
+                            o => itAddDept(o[f.k]));
+                    } else if(opts.length) {
+                        /* Say what it does have - otherwise the customer has
+                           to go hunting for the list. */
+                        add(bad, f.k, f.label + ' "' + raw + '" is not on this machine. It has: ' +
+                            opts.slice(0, 8).join(', ') + (opts.length > 8 ? '…' : ''));
+                    }
+                }
+            }
+        });
+
+        const code = String(it.code || '').trim();
+        if(code && seenCode[code] != null && seenCode[code] !== i)
+            add(bad, 'code', 'Item Code ' + code + ' is used twice (row ' + (seenCode[code] + 1) + ')');
+
+        const nm = String(it.name || '').trim().toUpperCase();
+        if(nm && seenName[nm] != null && seenName[nm] !== i)
+            add(warn, 'name', 'Same name as row ' + (seenName[nm] + 1));
+
+        if(it.phone != null && String(it.phone).trim() !== '') {
+            const d = String(it.phone).replace(/[^\d]/g, '');
+            if(d.length < 6 || d.length > 15)
+                add(bad, 'phone', 'Phone number does not look right');
+            else if(d !== String(it.phone).trim())
+                add(warn, 'phone', 'Phone read as ' + d, o => { o.phone = d; });
+        }
+
+        return { bad: bad, warn: warn };
+    }
+
+    /* The 2K machines hold their departments as a numbered list, so a name
+       from the sheet has to join that list before an item can point at it. */
+    function itAddDept(name) {
+        const nm = itClean(name).slice(0, 32).toUpperCase();
+        if(!nm) return;
+        if(!itData.dept2100) itData.dept2100 = [];
+        if(itData.dept2100.some(d => String(d.name || '').toUpperCase() === nm)) return;
+        if(itData.dept2100.length >= 99) return;
+        itData.dept2100.push({ name: nm });
+    }
+
+    function itCheck(list, sp) {
+        sp = sp || itSpec();
+        const seenCode = {}, seenName = {};
+        list.forEach((it, i) => {
+            const c = String(it.code || '').trim();
+            if(c && seenCode[c] == null) seenCode[c] = i;
+            const n = String(it.name || '').trim().toUpperCase();
+            if(n && seenName[n] == null) seenName[n] = i;
+        });
+        return list.map((it, i) => itCheckRow(it, i, sp, seenCode, seenName));
+    }
+
+    /* Held beside the list so the table and the export agree on what is wrong
+       without checking twice. */
+    let itIssues = [], itOnlyBad = false;
+
+    function itRecheck() {
+        itIssues = itCheck(itList(), itSpec());
+        return itIssues;
+    }
+    const itBadCount = () => itIssues.filter(r => r.bad.length).length;
+    const itWarnCount = () => itIssues.filter(r => !r.bad.length && r.warn.length).length;
+    const itFixable = () => itIssues.reduce((n, r) =>
+        n + r.bad.filter(e => e.fix).length + r.warn.filter(e => e.fix).length, 0);
+
+    function itFixAll() {
+        const list = itList();
+        let n = 0;
+        itRecheck().forEach((r, i) => {
+            r.bad.concat(r.warn).forEach(e => { if(e.fix) { e.fix(list[i]); n++; } });
+        });
+        /* A missing code can only be filled once the others are known. */
+        const sp = itSpec();
+        if((sp.req || []).some(f => f.k === 'code')) {
+            const used = {};
+            list.forEach(it => { const c = String(it.code || '').trim(); if(c) used[c] = 1; });
+            let next = 1;
+            list.forEach(it => {
+                if(String(it.code || '').trim()) return;
+                while(used[String(next)]) next++;
+                it.code = String(next); used[String(next)] = 1; n++;
+            });
+        }
+        itRecheck();
+        itRender();
+        toast(n ? n + ' thing' + (n > 1 ? 's' : '') + ' fixed — red rows still need you'
+                : 'Nothing here could be fixed automatically', n ? 'ok' : 'warn');
+    }
+
+    function itToggleBad() {
+        itOnlyBad = !itOnlyBad;
+        itRender();
+    }
+
+    async function itDropBad() {
+        const n = itBadCount();
+        if(!n) return;
+        if(!await askConfirm('Remove the rows with problems',
+            n + ' row' + (n > 1 ? 's' : '') + ' will be deleted. The rest stay as they are.',
+            'Remove ' + n)) return;
+        itData[itApp] = itList().filter((x, i) => !itIssues[i] || !itIssues[i].bad.length);
+        itCancelEdit();
+        itRecheck();
+        itRender();
+        toast(n + ' row' + (n > 1 ? 's' : '') + ' removed', 'ok');
+    }
+
     function itSplitLine(line) {
         const out = []; let cur = '', q = false;
         for(let i = 0; i < line.length; i++) {
@@ -4122,44 +4875,180 @@
         return out;
     }
 
-    function itParseCsv(text) {
-        const sp = itSpec();
-        const lines = text.replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim() !== '');
-        if(lines.length < 2) return { items: [], err: 'The file has no rows under the heading.' };
+    /* ---------- The upload itself ----------------------------------------- */
+    let itUp = null;          /* the sheet as read, kept so it can be re-mapped */
+    let itMapOpen = false;    /* whether the column list is unfolded */
 
-        const head = itSplitLine(lines[0]).map(h => h.trim().toUpperCase());
-        const idx  = {};
-        sp.cols.forEach(([h, k]) => {
-            const at = head.indexOf(h.toUpperCase());
-            if(at >= 0) idx[k] = at;
-        });
-        if(idx.name == null)
-            return { items: [], err: 'This does not look like a ' + (itApp === 'bp' ? 'BP' : itApp.toUpperCase()) +
-                                     ' file - the item name column is missing.' };
-
-        const items = lines.slice(1).map(l => {
-            const c = itSplitLine(l), it = {};
-            Object.keys(idx).forEach(k => { it[k] = String(c[idx[k]] == null ? '' : c[idx[k]]).trim(); });
-            return it;
-        }).filter(it => it.name);
-
-        return { items: items, err: items.length ? '' : 'No items with a name were found in the file.' };
-    }
+    let itBusy = false;
 
     function itImport(input) {
         const file = input.files && input.files[0];
         input.value = '';
         if(!file) return;
-        const rd = new FileReader();
-        rd.onload = () => {
-            const res = itParseCsv(String(rd.result || ''));
-            if(res.err) { toast(res.err, 'err'); return; }
-            itData[itApp] = res.items;
-            itCancelEdit();
-            toast(res.items.length + ' items loaded - edit any row below', 'ok');
+        /* One question at a time: a second file chosen while the first is
+           still being asked about would stack two dialogs. */
+        if(itBusy) { toast('Finish the file already open first', 'warn'); return; }
+        const sp = itSpec(), name = (file.name || '').toLowerCase();
+
+        const done = rows => {
+            if(!rows || !rows.length) { toast('That file has no rows in it', 'err'); return; }
+            itUp = { rows: rows, app: itApp, file: file.name || 'sheet' };
+            itApplyUpload(impRows(rows, sp), true);
         };
+        const rd = new FileReader();
         rd.onerror = () => toast('That file could not be read', 'err');
-        rd.readAsText(file);
+
+        if(/\.(xlsx|xlsm)$/.test(name)) {
+            rd.onload = () => xlRead(rd.result).then(done).catch(e => {
+                const why = String(e && e.message || e);
+                toast(why === 'nozip'
+                        ? 'This browser cannot open .xlsx — save the sheet as CSV and upload that'
+                      : why === 'oldxls'
+                        ? 'This is the old .xls format — open it in Excel and "Save As" .xlsx or CSV'
+                        : 'That Excel file could not be opened — try saving it as CSV',
+                      'err');
+            });
+            rd.readAsArrayBuffer(file);
+        } else if(/\.xls$/.test(name)) {
+            toast('The old .xls format cannot be read here — open it in Excel and "Save As" .xlsx or CSV', 'err');
+        } else {
+            rd.onload = () => done(impCsvRows(String(rd.result || '')));
+            rd.readAsText(file, 'utf-8');
+        }
+    }
+
+    /* Rows in, questions after. Nothing is thrown away for being wrong. */
+    async function itApplyUpload(res, ask) {
+        const sp = itSpec();
+        if(!res.items.length) {
+            toast('No rows were found under the heading', 'err');
+            return;
+        }
+        let mode = 'replace';
+        if(ask && itList().length) {
+            itBusy = true;
+            try {
+                mode = await askChoice('You already have ' + itList().length + ' row' +
+                    (itList().length > 1 ? 's' : ''),
+                    'The file has ' + res.items.length + '. What should happen to the rows already here?',
+                    [['replace', 'Replace them'], ['add', 'Add the new ones below']]);
+            } finally { itBusy = false; }
+            if(!mode) return;
+        }
+        const fresh = res.items.map(it => { const o = {}; Object.keys(it).forEach(k => {
+            if(k !== '_row') o[k] = it[k]; }); o._row = it._row; return o; });
+
+        itData[itApp] = (mode === 'add') ? itList().concat(fresh) : fresh;
+        itUp.plan = res.plan;
+        itUp.ignored = res.ignored;
+        itUp.sure = res.sure;
+        itUp.positional = res.positional;
+        itUp.mode = mode;
+        itCancelEdit();
+        itRecheck();
+        itRender();
+        itShowMap(!res.sure);
+
+        const n = res.items.length, bad = itBadCount();
+        toast(n + ' row' + (n > 1 ? 's' : '') + ' loaded' +
+              (bad ? ' — ' + bad + ' need' + (bad > 1 ? '' : 's') + ' fixing, shown in red'
+                   : ' — all good'), bad ? 'warn' : 'ok');
+        if(bad) {
+            const first = document.querySelector('.it-tbl tr.it-bad');
+            if(first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    }
+
+    /* What the sheet's columns were taken to mean, and a way to say otherwise. */
+    function itShowMap(open) {
+        const wrap = document.getElementById('itTableWrap');
+        if(!wrap || !itUp || itUp.app !== itApp) return;
+        itMapOpen = !!open;
+        const sp = itSpec(), head = itUp.plan.row >= 0 ? (itUp.rows[itUp.plan.row] || []) : [];
+        const width = itUp.rows.reduce((m, r) => Math.max(m, r.length), 0);
+        const colName = c => {
+            const h = String(head[c] == null ? '' : head[c]).trim();
+            return h || ('Column ' + String.fromCharCode(65 + (c % 26)));
+        };
+        const defs = itFieldDefs(sp);
+        const rows = defs.map(({ f, need }) => {
+            const at = itUp.plan.map[f.k];
+            const opts = ['<option value="">— not in the file —</option>'];
+            for(let c = 0; c < width; c++) {
+                opts.push(`<option value="${c}"${at === c ? ' selected' : ''}>${escapeAsk(colName(c))}</option>`);
+            }
+            return `<div class="it-map-row">
+                      <label title="${escapeAsk(f.label)}">${escapeAsk(f.label)}${need ? ' <b>*</b>' : ''}</label>
+                      <select data-k="${f.k}">${opts.join('')}</select>
+                    </div>`;
+        }).join('');
+
+        const box = document.createElement('div');
+        box.className = 'it-map';
+        box.id = 'itMapBox';
+        box.innerHTML = `
+          <h5><i class="fa-solid fa-table-columns"></i> Columns from ${escapeAsk(itUp.file)}</h5>
+          <p>${itUp.positional
+                ? 'No heading row was recognised, so the columns were read in the usual order.'
+                : 'This is what each column of your sheet was taken to mean.'}
+             ${itUp.sure ? 'Change any of them if something landed in the wrong box.'
+                         : '<b>Please check these</b> — only a few headings were recognised.'}</p>
+          <div class="it-map-grid"${open ? '' : ' style="display:none;"'} id="itMapGrid">${rows}</div>
+          <div class="it-map-foot">
+            <button class="it-more" onclick="itMapToggle()" id="itMapTgl">${open ? 'Hide' : 'Change columns'}</button>
+            <button class="it-btn it-primary" style="padding:7px 14px; font-size:12.5px;"
+                    onclick="itMapApply()"${open ? '' : ' hidden'} id="itMapGo">Use these columns</button>
+            ${itUp.ignored && itUp.ignored.length
+               ? `<span class="it-map-ign">Not used: ${escapeAsk(itUp.ignored.slice(0, 8).join(', '))}${itUp.ignored.length > 8 ? '…' : ''}</span>`
+               : ''}
+          </div>`;
+        const old = document.getElementById('itMapBox');
+        if(old) old.remove();
+        wrap.insertBefore(box, wrap.firstChild);
+    }
+
+    function itMapToggle() {
+        const g = document.getElementById('itMapGrid'), t = document.getElementById('itMapTgl'),
+              go = document.getElementById('itMapGo');
+        if(!g) return;
+        const open = g.style.display === 'none';
+        itMapOpen = open;
+        g.style.display = open ? 'grid' : 'none';
+        if(t) t.innerText = open ? 'Hide' : 'Change columns';
+        if(go) go.hidden = !open;
+    }
+
+    function itMapApply() {
+        if(!itUp) return;
+        const map = {}, taken = {};
+        document.querySelectorAll('#itMapGrid select').forEach(s => {
+            if(s.value === '') return;
+            const c = parseInt(s.value, 10);
+            map[s.dataset.k] = c; taken[c] = s.dataset.k;
+        });
+        itUp.plan = { row: itUp.plan.row, map: map, taken: taken,
+                      positional: itUp.plan.positional, sure: true };
+        const sp = itSpec(), from = itUp.plan.row + 1;
+        const items = [];
+        for(let r = from; r < itUp.rows.length; r++) {
+            const row = itUp.rows[r] || [];
+            if(!row.some(c => String(c == null ? '' : c).trim() !== '')) continue;
+            const it = { _row: r + 1 };
+            Object.keys(map).forEach(k => { it[k] = impCell(row, map[k]); });
+            if(!Object.keys(map).some(k => it[k] !== '')) continue;
+            items.push(it);
+        }
+        const headRow = itUp.plan.row >= 0 ? (itUp.rows[itUp.plan.row] || []) : [];
+        itUp.ignored = headRow.map((h, c) => taken[c] ? null : String(h || '').trim()).filter(h => h);
+        itUp.sure = true;
+        itData[itApp] = items;
+        itCancelEdit();
+        itRecheck();
+        itRender();
+        itShowMap(false);
+        toast(items.length + ' row' + (items.length > 1 ? 's' : '') + ' re-read' +
+              (itBadCount() ? ' — ' + itBadCount() + ' still need fixing' : ' — all good'),
+              itBadCount() ? 'warn' : 'ok');
     }
 
     /* ---------- BP pendrive file ----------------------------------------
@@ -4363,10 +5252,12 @@
         return buf;
     }
 
-    function itExportWbp() {
-        const sp = itSpec(), list = itList();
+    async function itExportWbp() {
+        const sp = itSpec();
         if(!itHasWbp(sp)) { toast(bpModel + ' has no pendrive slot - use Download CSV', 'warn'); return; }
-        if(!list.length) { toast('Add at least one item first', 'warn'); return; }
+        if(!itList().length) { toast('Add at least one item first', 'warn'); return; }
+        if(await itBlocked('the pendrive file')) return;
+        const list = itList();
         if(list.length > 255) { toast('A pendrive file holds up to 255 items', 'warn'); return; }
 
         if(sp.wbp === 'emerge' || sp.wbp === 'joypro') {
