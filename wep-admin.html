@@ -1111,6 +1111,7 @@
       <option value="sent">Already thanked</option>
     </select>
     <select id="exStaffF" onchange="exRender()"><option value="all">All staff</option></select>
+    <select id="exDayF" onchange="exRender()"><option value="all">All days</option></select>
     <button class="pwq-btn" onclick="exLoad(true)"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
     <button class="pwq-btn" onclick="exExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
     <span class="pwq-count" id="exCount"></span>
@@ -1120,6 +1121,45 @@
   <div id="exList">Loading&hellip;</div>
 
   <div class="panel" style="margin-top:22px;">
+    <h4 style="margin:0 0 6px; color:var(--brand);">Expo setup</h4>
+    <p style="margin:0 0 14px; font-size:12.5px; color:#7f8fa6;">
+      Ye sab customer portal wale capture screen par turant lag jaata hai. Save karte hi
+      stall ke phone par agli baar screen kholte hi naya list dikh jayega.
+    </p>
+
+    <label>Staff names (comma se alag)</label>
+    <input type="text" id="setExStaff" placeholder="Staff 1, Staff 2, Staff 3">
+
+    <label style="margin-top:12px;">Category aur models</label>
+    <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
+      Ek line me ek category: <code>POS: Model 1, Model 2</code>. Staff category tap kar ke
+      scroll karegi ya naam type kar ke dhoondhegi.
+    </p>
+    <textarea id="setExCats" rows="5" placeholder="POS: ...&#10;AIDC: ...&#10;BP: ..."></textarea>
+
+    <div class="grid" style="margin-top:12px;">
+      <div><label>Company ka naam</label><input type="text" id="setExCompany" placeholder="WeP Solutions"></div>
+      <div><label>Company link</label><input type="text" id="setExLink" placeholder="https://www.wepmyshop.com"></div>
+    </div>
+
+    <label style="margin-top:12px;">WhatsApp message</label>
+    <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
+      <code>[Name]</code>, <code>[Models]</code>, <code>[Company]</code> aur <code>[Link]</code>
+      bhejte waqt bhar jaate hain. <code>*taara*</code> ke beech ka text WhatsApp me bold hota hai.
+      Link apni line par rakhiye &mdash; WhatsApp usi se neeche preview card banata hai jisme aapki
+      site ka logo aur naam dikhta hai (WhatsApp link se image attach nahi hoti, preview hi hota hai).
+    </p>
+    <textarea id="setExWa" rows="8"></textarea>
+    <div id="exWaPrev" style="background:#e7fbe2; border:1px solid #bfe9cd; border-radius:12px;
+         padding:12px 14px; margin-top:10px; font-size:13px; white-space:pre-wrap; line-height:1.6;
+         color:#17213a;"></div>
+
+    <button class="btn" style="width:auto; margin:14px 0 0; padding:10px 20px;" onclick="exSaveSetup()">
+      <i class="fa-solid fa-floppy-disk"></i> Save expo setup</button>
+    <span id="exSetupMsg" style="font-size:12.5px; color:#7f8fa6; margin-left:10px;"></span>
+  </div>
+
+  <div class="panel" style="margin-top:16px;">
     <h4 style="margin:0 0 6px; color:var(--brand);">Staff password</h4>
     <p style="margin:0 0 10px; font-size:12.5px; color:#7f8fa6;">
       Ye password stall team customer portal ke &ldquo;Expo Lead Capture&rdquo; par daalegi.
@@ -1248,7 +1288,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbyE3PABK-znnSU5I2fvGNS2bztm5T4EmSJ7ESblaDLAeJweSBSLDXJ5ZkFwfCU1OSwv/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbx6C9GqmzYhSuuRwKepCBzfH1z3bhJG_BNEudHnYW6nsoRMRVwCeQF6We3C0WPUFDu5/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1524,7 +1564,7 @@
       if(portal === 'quality' && typeof qRenderMasters === 'function') { try { qInit(); } catch(e) {} }
       if(portal === 'db') { try { loadSettings(); } catch(e) {} }
       if(portal === 'sec') { try { loadSections(); } catch(e) {} }
-      if(portal === 'expo') { try { exLoad(false); exShowPin(); } catch(e) {} }
+      if(portal === 'expo') { try { exLoad(false); exShowPin(); exLoadSetup(); } catch(e) {} }
       document.querySelectorAll('.sn-item').forEach(a =>
           a.classList.toggle('active', a.getAttribute('data-go') === portal));
       window.scrollTo(0, 0);
@@ -1654,16 +1694,25 @@
      Excel export. */
 
   var EX = { leads: [], timer: null };
-  var EX_WA_TEXT = 'Hello [Name], thank you for visiting WeP at the expo! ' +
-                   'It was great connecting with you about [Models]. ' +
-                   'Reply here any time for brochures, pricing or a demo.';
+  /* The message the coordinator sends is the same one the setup panel below
+     saves, so what is previewed there is exactly what goes out from here. */
+  var EX_WA_FALLBACK = 'Hello [Name],\n\nThank you for visiting *[Company]*.\n\n' +
+                       'You showed interest in: *[Models]*\n\nOur full range: [Link]\n\nTeam [Company]';
 
   function exClean(v) { var d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; }
 
+  function exWaText(l) {
+      var cfg = EX.cfg || {};
+      var company = cfg.expoCompany || 'WeP';
+      var link = cfg.expoLink || 'https://www.wepmyshop.com';
+      return String(cfg.expoWaMsg || EX_WA_FALLBACK)
+          .replace(/\[Name\]/g, l.name || 'there')
+          .replace(/\[Models\]/g, l.interested || 'our products')
+          .replace(/\[Company\]/g, company)
+          .replace(/\[Link\]/g, link);
+  }
   function exWaLink(l) {
-      return 'https://wa.me/91' + exClean(l.phone) + '?text=' +
-             encodeURIComponent(EX_WA_TEXT.replace('[Name]', l.name || 'there')
-                                          .replace('[Models]', l.interested || 'our products'));
+      return 'https://wa.me/91' + exClean(l.phone) + '?text=' + encodeURIComponent(exWaText(l));
   }
 
   function exLoad(say) {
@@ -1688,12 +1737,36 @@
 
   function exFillStaff() {
       var sel = document.getElementById('exStaffF');
-      if(!sel) return;
-      var have = sel.value;
-      var names = Array.from(new Set(EX.leads.map(function(l) { return l.staff; }).filter(Boolean))).sort();
-      sel.innerHTML = '<option value="all">All staff</option>' +
-          names.map(function(n) { return '<option value="' + pwEsc(n) + '">' + pwEsc(n) + '</option>'; }).join('');
-      if(have && names.indexOf(have) > -1) sel.value = have;
+      if(sel) {
+          var have = sel.value;
+          var names = Array.from(new Set(EX.leads.map(function(l) { return l.staff; }).filter(Boolean))).sort();
+          sel.innerHTML = '<option value="all">All staff</option>' +
+              names.map(function(n) { return '<option value="' + pwEsc(n) + '">' + pwEsc(n) + '</option>'; }).join('');
+          if(have && names.indexOf(have) > -1) sel.value = have;
+      }
+      /* An expo runs over days, and the coordinator thinks in days: today's
+         leads, yesterday's. Newest day first. */
+      var day = document.getElementById('exDayF');
+      if(day) {
+          var had = day.value;
+          var days = Array.from(new Set(EX.leads.map(function(l) { return l.day; }).filter(Boolean)))
+                      .sort().reverse();
+          day.innerHTML = '<option value="all">All days</option>' +
+              days.map(function(d) { return '<option value="' + pwEsc(d) + '">' + exDayName(d) + '</option>'; }).join('');
+          if(had && days.indexOf(had) > -1) day.value = had;
+      }
+  }
+
+  /* "Today", "Yesterday", then the date itself. */
+  function exDayName(iso) {
+      if(!iso) return 'No date';
+      var today = new Date(); today.setHours(0,0,0,0);
+      var d = new Date(iso + 'T00:00:00');
+      var diff = Math.round((today - d) / 86400000);
+      if(diff === 0) return 'Today';
+      if(diff === 1) return 'Yesterday';
+      var M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return ('0' + d.getDate()).slice(-2) + ' ' + M[d.getMonth()] + ' ' + d.getFullYear();
   }
 
   function exView() {
@@ -1701,10 +1774,12 @@
       var qn = q.replace(/[^0-9a-z]/g, '');
       var f = document.getElementById('exFilter').value;
       var st = document.getElementById('exStaffF').value;
+      var dy = (document.getElementById('exDayF') || { value: 'all' }).value;
       return EX.leads.filter(function(l) {
           if(f === 'sent' && l.waStatus !== 'Sent') return false;
           if(f === 'pending' && l.waStatus === 'Sent') return false;
           if(st !== 'all' && l.staff !== st) return false;
+          if(dy !== 'all' && l.day !== dy) return false;
           if(!q) return true;
           var blob = [l.name, l.company, l.phone, l.staff, l.interested, l.leadNo, l.email, l.notes]
                      .filter(Boolean).join(' ').toLowerCase();
@@ -1737,7 +1812,24 @@
       }
       if(!list.length) { host.innerHTML = '<div class="pwq-empty">Nothing matches that.</div>'; return; }
 
-      host.innerHTML = '<div class="pwq-grid">' + list.map(function(l) {
+      /* grouped by the day they were captured, newest day first */
+      var byDay = {}, order = [];
+      list.forEach(function(l) {
+          var k = l.day || 'none';
+          if(!byDay[k]) { byDay[k] = []; order.push(k); }
+          byDay[k].push(l);
+      });
+      order.sort(function(a, b) { return a < b ? 1 : a > b ? -1 : 0; });
+
+      host.innerHTML = order.map(function(k) {
+          return '<div class="pwq-sec"><i class="fa-solid fa-calendar-day"></i> ' +
+                 pwEsc(exDayName(k === 'none' ? '' : k)) +
+                 '<span>' + byDay[k].length + '</span></div>' + exCards(byDay[k]);
+      }).join('');
+  }
+
+  function exCards(list) {
+      return '<div class="pwq-grid">' + list.map(function(l) {
           var isSent = l.waStatus === 'Sent';
           var p = exClean(l.phone);
           return '<div class="pwq-card" style="cursor:default;">' +
@@ -1799,6 +1891,71 @@
       a.download = 'expo-leads-' + new Date().toISOString().slice(0, 10) + '.xls';
       a.click();
       setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  /* ---- the expo setup panel ----
+     Staff names, the model list and the WhatsApp message live in the same
+     Settings sheet the rest of the portal uses, so the capture screen picks
+     them up on its next open with nothing to redeploy. */
+  var EX_SET_KEYS = ['expoStaff', 'expoCats', 'expoCompany', 'expoLink', 'expoWaMsg'];
+  var EX_SET_FIELD = { expoStaff:'setExStaff', expoCats:'setExCats', expoCompany:'setExCompany',
+                       expoLink:'setExLink', expoWaMsg:'setExWa' };
+
+  function exLoadSetup() {
+      apiCall('settings_get').then(function(cfg) {
+          EX.cfg = cfg;
+          exRender();                       /* the links rebuild with the saved message */
+          EX_SET_KEYS.forEach(function(k) {
+              var el = document.getElementById(EX_SET_FIELD[k]);
+              if(el) el.value = String(cfg[k] == null ? '' : cfg[k]);
+          });
+          ['setExWa','setExCompany','setExLink'].forEach(function(id) {
+              var el = document.getElementById(id);
+              if(el) el.oninput = exWaPreview;
+          });
+          exWaPreview();
+      }).catch(function() {});
+  }
+
+  /* What the visitor will actually read, with the placeholders filled in. */
+  function exWaPreview() {
+      var box = document.getElementById('exWaPrev');
+      if(!box) return;
+      var msg = (document.getElementById('setExWa').value || '');
+      var company = document.getElementById('setExCompany').value || 'WeP';
+      var link = document.getElementById('setExLink').value || 'https://www.wepmyshop.com';
+      var out = msg.replace(/\[Name\]/g, 'Ravi Kumar')
+                   .replace(/\[Models\]/g, 'BP-2100 JOY, Barcode Printer')
+                   .replace(/\[Company\]/g, company)
+                   .replace(/\[Link\]/g, link);
+      box.innerHTML = '<b style="display:block; font-size:11px; color:#1e7a44; letter-spacing:.4px; ' +
+          'margin-bottom:7px;">PREVIEW</b>' + pwEsc(out).replace(/\n/g, '<br>') +
+          '<div style="margin-top:9px; border-top:1px solid #bfe9cd; padding-top:8px; font-size:11.5px; ' +
+          'color:#4a6079;"><i class="fa-solid fa-image"></i> WhatsApp ' + pwEsc(link) +
+          ' ka preview card banata hai \u2014 usi me aapki site ka logo aur naam dikhta hai.</div>';
+  }
+
+  function exSaveSetup() {
+      var pairs = {};
+      var bad = '';
+      EX_SET_KEYS.forEach(function(k) {
+          var el = document.getElementById(EX_SET_FIELD[k]);
+          if(el) pairs[k] = el.value;
+      });
+      if(!String(pairs.expoStaff || '').trim()) bad = 'Kam se kam ek staff ka naam daaliye.';
+      if(!String(pairs.expoCats || '').trim()) bad = bad || 'Kam se kam ek category aur model daaliye.';
+      if(bad) return Swal.fire('Check it', bad, 'warning');
+      var msg = document.getElementById('exSetupMsg');
+      if(msg) msg.innerText = 'Saving...';
+      apiCall('settings_set', { pairs: pairs }).then(function() {
+          EX.cfg = Object.assign({}, EX.cfg || {}, pairs);
+          exRender();
+          if(msg) msg.innerText = 'Saved \u2014 stall phones par agli baar screen kholte hi lag jayega.';
+          setTimeout(function() { if(msg) msg.innerText = ''; }, 6000);
+      }).catch(function(e) {
+          if(msg) msg.innerText = '';
+          Swal.fire('Error', e.message, 'error');
+      });
   }
 
   function exShowPin() {
@@ -3916,7 +4073,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv14";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv15";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
