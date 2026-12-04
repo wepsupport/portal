@@ -1574,6 +1574,12 @@
     .trk-sec:first-child { margin-top:0; }
     .trk-sec span { background:#eef2f8; color:#5a6b85; border-radius:999px; padding:1px 8px;
                     font-size:11px; letter-spacing:0; }
+    .trk-none { font-size:12.5px; color:#8c97a8; background:#f7f9fc; border:1px dashed #dde3ea;
+                border-radius:10px; padding:12px 14px; text-align:center; }
+    .trk-more { display:none; }
+    .trk-showall { width:100%; margin-top:4px; border:1px solid #d9e6fb; background:#f4f8ff;
+                   color:#0b63ce; border-radius:10px; padding:9px; font-size:12.5px; font-weight:600;
+                   cursor:pointer; font-family:inherit; }
     .trk-track { display:flex; align-items:center; gap:4px; margin:14px 0 18px; }
     .trk-step { display:flex; flex-direction:column; align-items:center; gap:5px; flex:none; width:84px; }
     .trk-step i { width:22px; height:22px; border-radius:50%; display:flex; align-items:center;
@@ -1589,6 +1595,59 @@
                       padding:10px 17px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
     .trk-ask button:hover { background:#0a56b3; }
     @media (max-width: 520px) { .trk-ask button { margin-left:0; width:100%; } .trk-step { width:66px; } }
+
+    /* ---------- Expo lead capture (stall staff, behind a password) -------- */
+    .ex-lock { max-width:420px; margin:0 auto; text-align:center; padding:12px 0 4px; }
+    .ex-lock .ico { width:58px; height:58px; border-radius:17px; background:#fdeef5; color:#e8117f;
+        display:flex; align-items:center; justify-content:center; font-size:23px; margin:0 auto 14px; }
+    .ex-lock h3 { margin:0 0 6px; font-size:19px; color:#1d2b3e; }
+    .ex-lock p { margin:0 0 18px; font-size:13px; color:#6b7a90; line-height:1.6; }
+    .ex-lock input { width:100%; border:1px solid #d9dfe7; border-radius:12px; padding:14px;
+        font-size:21px; text-align:center; letter-spacing:7px; font-family:inherit; }
+    .ex-lock input:focus { outline:none; border-color:#e8117f; }
+    .ex-staff { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:4px; }
+    .ex-staff button { border:1.5px solid #d9dfe7; background:#fff; border-radius:999px;
+        padding:11px 18px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; color:#1d2b3e; }
+    .ex-staff button:hover { border-color:#e8117f; color:#e8117f; }
+
+    .ex-who { display:flex; align-items:center; gap:10px; background:#f4f8ff; border:1px solid #d9e6fb;
+        border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:13px; color:#33465f; }
+    .ex-who b { color:#0b63ce; }
+    .ex-who button { margin-left:auto; border:1px solid #cfe0f8; background:#fff; color:#0b63ce;
+        border-radius:9px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; }
+    .ex-card { background:#fff; border:1px solid #e3e8ef; border-radius:15px; padding:15px; margin-bottom:12px; }
+    .ex-field { margin-bottom:13px; }
+    .ex-field:last-child { margin-bottom:0; }
+    .ex-field label { display:block; font-size:12px; font-weight:600; color:#6b7a90; margin-bottom:5px; }
+    .ex-field input, .ex-field textarea { width:100%; border:1px solid #d9dfe7; border-radius:11px;
+        padding:13px; font-size:16px; font-family:inherit; color:#1d2b3e; background:#fff; }
+    .ex-field textarea { min-height:60px; resize:vertical; }
+    .ex-field input:focus, .ex-field textarea:focus { outline:none; border-color:#e8117f; }
+    .ex-chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .ex-chip { border:1.5px solid #d9dfe7; background:#fff; color:#1d2b3e; border-radius:999px;
+        padding:11px 16px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; }
+    .ex-chip.on { border-color:#e8117f; background:#fdeef5; color:#e8117f; }
+    .ex-big { width:100%; border:none; border-radius:14px; padding:16px; font-size:16px; font-weight:700;
+        font-family:inherit; color:#fff; background:#e8117f; cursor:pointer; margin-bottom:10px; }
+    .ex-big:disabled { opacity:.55; }
+    .ex-big.dark { background:#17213a; display:flex; align-items:center; justify-content:center; gap:10px; }
+    .ex-big.wa { background:#25D366; }
+    .ex-ghost { width:100%; border:1px solid #e3e8ef; background:#fff; color:#1d2b3e; border-radius:14px;
+        padding:14px; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
+    .ex-pv { position:relative; margin-bottom:12px; }
+    .ex-pv img { width:100%; border-radius:12px; display:block; border:1px solid #e3e8ef; }
+    .ex-pv button { position:absolute; top:8px; right:8px; border:none; background:rgba(23,33,58,.78);
+        color:#fff; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; }
+    .ex-busy { display:flex; align-items:center; gap:9px; font-size:13px; color:#0b63ce; font-weight:600;
+        background:#eef5ff; border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+    .ex-spin { width:15px; height:15px; border:2px solid #cfe0f8; border-top-color:#0b63ce;
+        border-radius:50%; animation:exsp .7s linear infinite; }
+    @keyframes exsp { to { transform:rotate(360deg) } }
+    .ex-pend { background:#fff8e8; border:1px solid #f3dfae; border-radius:12px; padding:11px 13px;
+        display:flex; align-items:center; gap:10px; margin-bottom:12px; font-size:13px; color:#8a6412; }
+    .ex-pend button { margin-left:auto; border:none; background:#e1b12c; color:#17213a; border-radius:9px;
+        padding:8px 13px; font-weight:700; font-size:12.5px; font-family:inherit; cursor:pointer; }
+    .ex-note { font-size:12.5px; color:#6b7a90; line-height:1.55; margin:10px 0 0; }
     .ask-foot { font-size:11px; color:#8b97a8; text-align:center; margin-top:12px; line-height:1.6; }
   </style>
 </head>
@@ -1679,6 +1738,12 @@
               <div class="action-card-icon" style="background:#eef3ff; color:#3b5bdb;"><i class="fa-solid fa-book-open"></i></div>
               <h3 id="ui-manual-t">User Manual</h3>
               <p id="ui-manual-d">Read your machine's guide step by step, and search it.</p>
+              <div class="card-arrow">Open <i class="fa-solid fa-arrow-right"></i></div>
+          </div>
+          <div class="action-card" id="expoCard" style="display:none;" onclick="openExpoView()">
+              <div class="action-card-icon" style="background:#fff1f7; color:#e8117f;"><i class="fa-solid fa-id-card"></i></div>
+              <h3 id="ui-expo-t">Expo Lead Capture</h3>
+              <p id="ui-expo-d">For our stall team &mdash; scan a visiting card and save the visitor in seconds.</p>
               <div class="card-arrow">Open <i class="fa-solid fa-arrow-right"></i></div>
           </div>
           <div id="customBlocks" style="display:contents;"></div>
@@ -1876,7 +1941,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbw1U2HWXv0x4iUWS1kQ1NGToXTZcFJ5wk0SKxWViRjBoNvFkeoN8L3NF8PAh_mnCb9g/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyE3PABK-znnSU5I2fvGNS2bztm5T4EmSJ7ESblaDLAeJweSBSLDXJ5ZkFwfCU1OSwv/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -2169,6 +2234,10 @@
         if(card) card.style.display = (dbcOn() || rpOn()) ? '' : 'none';
         showHomeCard('manualCard', 'secManual');
         showHomeCard('askCard', 'secAsk');
+        /* Off unless an admin turns it on - this one is for our own stall
+           staff, not for customers. */
+        const ex = document.getElementById('expoCard');
+        if(ex) ex.style.display = (String(dbVis.secExpo) === 'yes') ? '' : 'none';
     }
 
     /* The optional tiles on the home screen. Unset counts as on, so an older
@@ -3491,6 +3560,268 @@
         itDownload(name, text);
         toast('Saved as ' + name, 'ok');
     }
+
+    /* ---------- Expo lead capture ------------------------------------------
+       Our own stall team uses this on their phones during an exhibition, so
+       it lives behind a password an admin sets (1001 until they change it).
+       The password is checked on the server, never against anything the
+       browser was handed. Everything else here is built for one hand in a
+       noisy hall: big targets, one column, nothing that needs a second tap. */
+
+    const EX_MODELS = ['Model A', 'Model B', 'Model C', 'Bulk Inquiry', 'Dealership'];
+    const EX_STAFF  = ['Staff 1', 'Staff 2', 'Staff 3', 'Staff 4', 'Staff 5'];
+    const EX_WA = 'Hello [Name], thank you for visiting WeP at the expo! ' +
+                  'It was great connecting with you about [Models]. ' +
+                  'Reply here any time for brochures, pricing or a demo.';
+
+    const EX_LS_PIN = 'wep.expo.pin', EX_LS_STAFF = 'wep.expo.staff', EX_LS_Q = 'wep.expo.queue';
+    let exPin = '', exPhoto = null, exPicked = new Set();
+
+    const exClean = v => { const d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; };
+    const exQueue = () => { try { return JSON.parse(localStorage.getItem(EX_LS_Q) || '[]'); } catch(e) { return []; } };
+    const exStaff = () => localStorage.getItem(EX_LS_STAFF) || '';
+
+    function openExpoView() {
+        trackPortalVisit('expo');
+        navStack = [];
+        exPin = exPin || localStorage.getItem(EX_LS_PIN) || '';
+        if(!exPin) return exLockScreen();
+        exFormScreen();
+    }
+
+    function exLockScreen(msg) {
+        dbPage('Expo Lead Capture', [['Expo Lead Capture', '']], `
+          <div class="ex-lock">
+            <div class="ico"><i class="fa-solid fa-lock"></i></div>
+            <h3>Staff password</h3>
+            <p>This screen is for our stall team. Ask the coordinator for today's password.</p>
+            ${msg ? `<p style="color:#c0392b; margin-top:-10px;">${escapeAsk(msg)}</p>` : ''}
+            <input type="tel" id="exPinBox" inputmode="numeric" maxlength="8" placeholder="••••"
+                   onkeydown="if(event.key==='Enter') exUnlock()">
+            <div style="height:14px;"></div>
+            <button class="ex-big" onclick="exUnlock()">Open</button>
+          </div>`, openExpoView);
+        setTimeout(() => { const b = document.getElementById('exPinBox'); if(b) b.focus(); }, 120);
+    }
+
+    async function exUnlock() {
+        const box = document.getElementById('exPinBox');
+        const pin = box ? box.value.trim() : '';
+        if(pin.length < 4) return toast('Enter the password', 'err');
+        try {
+            const r = await apiCall('expo_auth', { pin: pin });
+            if(!r || !r.ok) return exLockScreen('That password is not right.');
+            exPin = pin;
+            localStorage.setItem(EX_LS_PIN, pin);
+            exStaff() ? exFormScreen() : exStaffScreen();
+        } catch(e) { toast('Could not check the password', 'err'); }
+    }
+
+    function exStaffScreen() {
+        dbPage('Expo Lead Capture', [['Expo Lead Capture', '']], `
+          <div class="ex-lock">
+            <div class="ico"><i class="fa-solid fa-user"></i></div>
+            <h3>Who is capturing?</h3>
+            <p>Saved on this phone, so you only pick once. Every lead records who took it.</p>
+            <div class="ex-staff">${EX_STAFF.map(s =>
+              `<button onclick="exSetStaff('${escapeAsk(s)}')">${escapeAsk(s)}</button>`).join('')}</div>
+          </div>`, openExpoView);
+    }
+    function exSetStaff(name) { localStorage.setItem(EX_LS_STAFF, name); exFormScreen(); }
+
+    function exFormScreen() {
+        dbPage('Expo Lead Capture', [['Expo Lead Capture', '']], `
+          <div class="ex-who">
+            Capturing as <b>${escapeAsk(exStaff())}</b>
+            <button onclick="exStaffScreen()">Change</button>
+          </div>
+          <div class="ex-pend" id="exPend" style="display:none;">
+            <span id="exPendTxt"></span>
+            <button onclick="exSync()">Sync now</button>
+          </div>
+          <div class="ex-card">
+            <input type="file" id="exFile" accept="image/*" capture="environment" style="display:none;">
+            <div id="exPv"></div>
+            <button class="ex-big dark" onclick="document.getElementById('exFile').click()">
+              <i class="fa-solid fa-camera"></i> <span id="exScanLbl">Scan visiting card</span></button>
+            <p class="ex-note">The photo is shrunk on this phone before it is sent, so it goes
+              through even on a weak hall network. If the reading fails you can still type it.</p>
+          </div>
+          <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
+          <div class="ex-card">
+            <div class="ex-field"><label for="exName">Visitor name</label>
+              <input type="text" id="exName" autocomplete="off" placeholder="Name on the card"></div>
+            <div class="ex-field"><label for="exPhone">Mobile number</label>
+              <input type="tel" id="exPhone" inputmode="numeric" autocomplete="off" placeholder="10 digits"></div>
+            <div class="ex-field"><label for="exCompany">Company</label>
+              <input type="text" id="exCompany" autocomplete="off" placeholder="Firm name"></div>
+            <div class="ex-field"><label for="exEmail">Email</label>
+              <input type="text" id="exEmail" inputmode="email" autocomplete="off" placeholder="Optional"></div>
+            <div class="ex-field"><label>Interested in</label>
+              <div class="ex-chips">${EX_MODELS.map(m =>
+                `<button type="button" class="ex-chip" data-m="${escapeAsk(m)}" onclick="exChip(this)">${escapeAsk(m)}</button>`).join('')}</div></div>
+            <div class="ex-field"><label for="exNotes">Notes</label>
+              <textarea id="exNotes" placeholder="Anything worth remembering"></textarea></div>
+          </div>
+          <button class="ex-big" id="exSave" onclick="exSubmit(false)">Save lead</button>
+          <button class="ex-big wa" id="exSaveWa" onclick="exSubmit(true)">Save &amp; send WhatsApp</button>
+          <button class="ex-ghost" onclick="exReset(true)">Clear form</button>`, openExpoView);
+
+        exPicked = new Set(); exPhoto = null;
+        const f = document.getElementById('exFile');
+        if(f) f.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x); };
+        exPaintQueue();
+        if(navigator.onLine && exQueue().length) exSync();
+    }
+
+    function exChip(el) {
+        const m = el.dataset.m;
+        if(exPicked.has(m)) { exPicked.delete(m); el.classList.remove('on'); }
+        else { exPicked.add(m); el.classList.add('on'); }
+    }
+
+    /* ~1000px wide and under about 200 KB. A 4 MB phone photo would never
+       leave a crowded hall. */
+    function exCompress(file, maxW, maxBytes) {
+        return new Promise((resolve, reject) => {
+            const img = new Image(), url = URL.createObjectURL(file);
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                const scale = Math.min(1, maxW / img.width);
+                const c = document.createElement('canvas');
+                c.width = Math.round(img.width * scale);
+                c.height = Math.round(img.height * scale);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                let q = 0.72, out = c.toDataURL('image/jpeg', q);
+                while(out.length * 0.75 > maxBytes && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }
+                resolve(out);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
+            img.src = url;
+        });
+    }
+
+    async function exPhotoPicked(file) {
+        try {
+            exPhoto = await exCompress(file, 1000, 200 * 1024);
+            document.getElementById('exPv').innerHTML =
+              `<div class="ex-pv"><img src="${exPhoto}" alt="Visiting card"><button onclick="exDropPhoto()">&times;</button></div>`;
+            document.getElementById('exScanLbl').innerText = 'Retake card photo';
+            exScan();
+        } catch(e) { toast('Could not read that photo', 'err'); }
+    }
+    function exDropPhoto() {
+        exPhoto = null;
+        const pv = document.getElementById('exPv'); if(pv) pv.innerHTML = '';
+        const l = document.getElementById('exScanLbl'); if(l) l.innerText = 'Scan visiting card';
+    }
+
+    /* Never blocks: the fields stay editable while this runs, and whatever
+       the staff member has already typed is left alone. */
+    async function exScan() {
+        if(!exPhoto) return;
+        const busy = document.getElementById('exBusy');
+        if(busy) busy.style.display = 'flex';
+        try {
+            const d = await apiCall('expo_scan', { image: exPhoto, pin: exPin });
+            if(d && !d.error) {
+                exFill('exName', d.name); exFill('exPhone', d.phone);
+                exFill('exCompany', d.company); exFill('exEmail', d.email);
+                toast('Card read — check the details', 'ok');
+            } else {
+                toast('Could not read the card, please type it', 'err');
+            }
+        } catch(e) {
+            toast('Offline — type the details, the photo goes with it', 'err');
+        } finally { if(busy) busy.style.display = 'none'; }
+    }
+    function exFill(id, v) { const el = document.getElementById(id); if(el && v && !el.value.trim()) el.value = v; }
+
+    function exLead() {
+        return {
+            name: document.getElementById('exName').value.trim(),
+            phone: exClean(document.getElementById('exPhone').value),
+            company: document.getElementById('exCompany').value.trim(),
+            email: document.getElementById('exEmail').value.trim(),
+            interested: [...exPicked],
+            notes: document.getElementById('exNotes').value.trim(),
+            staff: exStaff(),
+            capturedAt: new Date().toISOString(),
+            image: exPhoto || '',
+            pin: exPin
+        };
+    }
+
+    async function exSubmit(thenWa) {
+        const lead = exLead();
+        if(!lead.name && !lead.phone && !lead.image) return toast('Add a name, a number or the card', 'err');
+        if(thenWa && lead.phone.length !== 10) return toast('A 10-digit number is needed for WhatsApp', 'err');
+        const b1 = document.getElementById('exSave'), b2 = document.getElementById('exSaveWa');
+        b1.disabled = b2.disabled = true;
+        try {
+            const d = await apiCall('expo_save', lead);
+            toast('Lead saved — ' + d.leadNo, 'ok');
+            if(thenWa) exWhatsApp(lead.name, lead.phone, lead.interested.join(', '), d.leadNo);
+            exReset();
+        } catch(e) {
+            if(/password/i.test(e.message || '')) { exPin = ''; localStorage.removeItem(EX_LS_PIN);
+                b1.disabled = b2.disabled = false; return exLockScreen('The password has changed.'); }
+            exQueuePush(lead);
+            toast('No network — saved on this phone', 'err');
+            if(thenWa) exWhatsApp(lead.name, lead.phone, lead.interested.join(', '), null);
+            exReset();
+        } finally { b1.disabled = b2.disabled = false; }
+    }
+
+    function exReset(say) {
+        ['exName','exPhone','exCompany','exEmail','exNotes'].forEach(id => {
+            const el = document.getElementById(id); if(el) el.value = '';
+        });
+        exPicked.clear();
+        document.querySelectorAll('.ex-chip').forEach(c => c.classList.remove('on'));
+        exDropPhoto();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        if(say) toast('Cleared', 'ok');
+    }
+
+    function exWaLink(name, phone, models) {
+        return 'https://wa.me/91' + exClean(phone) + '?text=' +
+               encodeURIComponent(EX_WA.replace('[Name]', name || 'there')
+                                       .replace('[Models]', models || 'our products'));
+    }
+    function exWhatsApp(name, phone, models, leadNo) {
+        const p = exClean(phone);
+        if(p.length !== 10) return toast('That number is not 10 digits', 'err');
+        window.open(exWaLink(name, p, models), '_blank');
+        if(leadNo) apiCall('expo_wa', { leadNo: leadNo, sent: true }).catch(() => {});
+    }
+
+    /* ---- the offline queue ---- */
+    function exQueuePush(lead) {
+        const q = exQueue(); q.push(lead);
+        localStorage.setItem(EX_LS_Q, JSON.stringify(q));
+        exPaintQueue();
+    }
+    function exPaintQueue() {
+        const n = exQueue().length, box = document.getElementById('exPend');
+        if(!box) return;
+        box.style.display = n ? 'flex' : 'none';
+        const t = document.getElementById('exPendTxt');
+        if(t) t.innerText = n + (n === 1 ? ' lead waiting to sync' : ' leads waiting to sync');
+    }
+    async function exSync() {
+        const q = exQueue();
+        if(!q.length) return;
+        let left = [], done = 0;
+        for(const lead of q) {
+            try { lead.pin = exPin; await apiCall('expo_save', lead); done++; }
+            catch(e) { left.push(lead); }
+        }
+        localStorage.setItem(EX_LS_Q, JSON.stringify(left));
+        exPaintQueue();
+        toast(done ? done + ' synced' : 'Still offline', done ? 'ok' : 'err');
+    }
+    window.addEventListener('online', () => { if(exQueue().length && exPin) exSync(); });
 
     /* ---------- User manuals -----------------------------------------------
        Seven machines, each with three ways in: a Quick Start that walks the
@@ -7193,49 +7524,63 @@
           }
           if(tickets.length === 1 && !repairs.length) return showSingleTicket(tickets[0]);
           if(repairs.length === 1 && !tickets.length) return showRepairIdx(0);
+          /* both sides present, or several of one: show the two lists */
           Swal.fire({ title: "Your requests", html: trkListHtml(tickets, repairs),
                       width: '460px', showConfirmButton: false, showCloseButton: true });
       }).catch(err => { Swal.fire('Error', err.message, 'error'); });
     }
 
     function trkListHtml(tickets, repairs) {
-        let h = `<div class="track-list-container">`;
-        if(tickets.length) {
-            h += `<div class="trk-sec">Service calls <span>${tickets.length}</span></div>`;
-            tickets.forEach((t, idx) => {
-                let clr = String(t.status).toLowerCase() === 'closed' ? 'var(--success)'
-                        : (String(t.status).toLowerCase() === 'pending' ? 'var(--warning)' : 'var(--danger)');
-                h += `<div class="ticket-card" onclick="openTicketIdx(${idx})">
-                        <div class="tc-header">
-                          <span class="tc-id"><i class="fa-solid fa-ticket" style="color:var(--text-secondary); margin-right:4px;"></i> ${escapeAsk(t.taskId)}</span>
-                          <span class="tc-date">${escapeAsk(t.date)}</span>
-                        </div>
-                        <div class="tc-body"><strong>Model:</strong> ${escapeAsk(t.model)}</div>
-                        <div class="tc-footer">
-                          <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${escapeAsk(t.status)}</span>
-                          <span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details <i class="fa-solid fa-angle-right"></i></span>
-                        </div>
-                      </div>`;
-            });
+        /* Both headings are always drawn, even when one side is empty: a
+           customer who only sees "parts with our service centre" cannot tell
+           whether their service call was missed or simply does not exist. */
+        return '<div class="track-list-container">' +
+               trkSection('Service calls', 'fa-ticket', tickets, 'No service calls on this number.',
+                          function(t, i) {
+                   var clr = String(t.status).toLowerCase() === 'closed' ? 'var(--success)'
+                           : (String(t.status).toLowerCase() === 'pending' ? 'var(--warning)' : 'var(--danger)');
+                   return trkCard('openTicketIdx(' + i + ')', 'fa-ticket', t.taskId, t.date,
+                       '<strong>Model:</strong> ' + escapeAsk(t.model), t.status, clr);
+               }) +
+               trkSection('Parts with our service centre', 'fa-screwdriver-wrench', repairs,
+                          'No parts of yours are with our service centre.', function(r, i) {
+                   return trkCard('showRepairIdx(' + i + ')', 'fa-screwdriver-wrench',
+                       r.taskId || 'Repair', r.recDate,
+                       '<strong>' + escapeAsk(r.partType) + '</strong> &middot; ' + escapeAsk(r.model),
+                       r.stage, trkColour(r));
+               }) + '</div>';
+    }
+
+    /* A long list is cut at five with a "show the rest" line, because twenty
+       cards in a dialog is a wall the customer has to scroll past. */
+    function trkSection(title, icon, items, empty, draw) {
+        var id = 'trk-' + title.replace(/\W+/g, '');
+        var h = '<div class="trk-sec"><i class="fa-solid ' + icon + '"></i> ' + title +
+                '<span>' + items.length + '</span></div>';
+        if(!items.length) return h + '<div class="trk-none">' + empty + '</div>';
+        h += items.map(function(x, i) {
+            return '<div class="' + (i < 5 ? '' : id + ' trk-more') + '">' + draw(x, i) + '</div>';
+        }).join('');
+        if(items.length > 5) {
+            h += '<button type="button" class="trk-showall" onclick="trkShowAll(\'' + id + '\', this)">' +
+                 'Show all ' + items.length + '</button>';
         }
-        if(repairs.length) {
-            h += `<div class="trk-sec">Parts with our service centre <span>${repairs.length}</span></div>`;
-            repairs.forEach((r, idx) => {
-                let clr = trkColour(r);
-                h += `<div class="ticket-card" onclick="showRepairIdx(${idx})">
-                        <div class="tc-header">
-                          <span class="tc-id"><i class="fa-solid fa-screwdriver-wrench" style="color:var(--text-secondary); margin-right:4px;"></i> ${escapeAsk(r.taskId) || 'Repair'}</span>
-                          <span class="tc-date">${escapeAsk(r.recDate)}</span>
-                        </div>
-                        <div class="tc-body"><strong>${escapeAsk(r.partType)}</strong> &middot; ${escapeAsk(r.model)}</div>
-                        <div class="tc-footer">
-                          <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${escapeAsk(r.stage)}</span>
-                          <span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details <i class="fa-solid fa-angle-right"></i></span>
-                        </div>
-                      </div>`;
-            });
-        }
-        return h + `</div>`;
+        return h;
+    }
+    function trkShowAll(cls, btn) {
+        document.querySelectorAll('.' + cls).forEach(function(el) { el.classList.remove('trk-more'); });
+        btn.remove();
+    }
+    function trkCard(onclick, icon, id, date, body, status, clr) {
+        return '<div class="ticket-card" onclick="' + onclick + '">' +
+          '<div class="tc-header"><span class="tc-id">' +
+            '<i class="fa-solid ' + icon + '" style="color:var(--text-secondary); margin-right:4px;"></i> ' +
+            escapeAsk(id) + '</span><span class="tc-date">' + escapeAsk(date) + '</span></div>' +
+          '<div class="tc-body">' + body + '</div>' +
+          '<div class="tc-footer"><span class="status-badge" style="background-color:' + clr +
+            '15; color:' + clr + '; border:1px solid ' + clr + '40;">' + escapeAsk(status) + '</span>' +
+          '<span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details ' +
+          '<i class="fa-solid fa-angle-right"></i></span></div></div>';
     }
 
     function showRepairIdx(i) {
