@@ -1662,6 +1662,11 @@
     .ex-lead .m { font-size:12.5px; color:#6b7a90; line-height:1.6; }
     .ex-lead .go { margin-top:9px; padding-top:9px; border-top:1px solid #f1f4f8; font-size:12.5px;
         font-weight:700; color:#e8117f; }
+    .ex-lead .m a { color:#0b63ce; text-decoration:none; font-weight:600; }
+    .ex-copy { border:1px solid #d9e6fb; background:#f4f8ff; color:#0b63ce; border-radius:8px;
+        padding:4px 9px; font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer;
+        margin-left:7px; vertical-align:middle; }
+    .ex-copy.ok { background:#e6f7f1; border-color:#bfe9cd; color:#00835f; }
     .ex-seg { display:flex; gap:7px; margin-bottom:12px; }
     .ex-seg button { flex:1; border:1px solid #e3e8ef; background:#fff; color:#5a6b85; border-radius:11px;
         padding:11px 6px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
@@ -2013,7 +2018,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbwun4jFb5EpxaqZuVYgMDI3vEvwqApkatlu17k6hyJqKVLYPXVtqldL35s_Fga7t7jA/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzeIQyk_EbkbdxTA53kAkmf-qlc2efqbY1_DjGxp6XatTVHbjSNUlFdlszaZ8kmV7kg/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -3747,8 +3752,7 @@
             <div id="exPv"></div>
             <button class="ex-big dark" onclick="document.getElementById('exFile').click()">
               <i class="fa-solid fa-camera"></i> <span id="exScanLbl">Scan visiting card</span></button>
-            <p class="ex-note">The photo is shrunk on this phone before it is sent, so it goes
-              through even on a weak hall network. If the reading fails you can still type it.</p>
+
           </div>
           <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
           <div class="ex-card">
@@ -3872,7 +3876,12 @@
                   <b>${escapeAsk(l.name) || '(no name)'}</b>
                   <span class="ex-pill" style="color:${d[1]}; background:${d[2]};">${d[0]}</span>
                 </div>
-                <div class="m">${escapeAsk(l.company) || '&mdash;'}${l.phone ? ' &middot; ' + escapeAsk(l.phone) : ''}</div>
+                <div class="m">${escapeAsk(l.company) || '&mdash;'}${l.phone
+                  ? ' &middot; <a href="tel:' + escapeAsk(l.phone) + '" onclick="event.stopPropagation();">' +
+                    escapeAsk(l.phone) + '</a>' +
+                    '<button type="button" class="ex-copy" onclick="event.stopPropagation(); exCopy(\'' +
+                    escapeAsk(l.phone) + '\', this)"><i class="fa-regular fa-copy"></i> Copy</button>'
+                  : ''}</div>
                 ${l.interested ? `<div class="m"><b>${escapeAsk(l.interested)}</b></div>` : ''}
                 ${l.deal === 'Converted' ? `<div class="m" style="color:#00835f;">
                    Sold: ${escapeAsk(l.soldModel) || '&mdash;'}${l.advance ? ' &middot; advance ' + exMoney(l.advance) : ''}</div>` : ''}
@@ -3889,6 +3898,30 @@
 
     const exMoney = n => '\u20b9' + Number(n || 0).toLocaleString('en-IN');
     function exSetSeg(k) { exSeg = k; exPaintMine(); }
+
+    /* Copy the number. navigator.clipboard needs a secure origin and is not
+       there on every stall phone, so there is a plain fallback. */
+    function exCopy(text, btn) {
+        const done = () => {
+            if(!btn) return;
+            const was = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+            btn.classList.add('ok');
+            setTimeout(() => { btn.innerHTML = was; btn.classList.remove('ok'); }, 1400);
+        };
+        if(navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(done).catch(() => exCopyFallback(text, done));
+        } else exCopyFallback(text, done);
+    }
+    function exCopyFallback(text, done) {
+        const t = document.createElement('textarea');
+        t.value = text;
+        t.style.cssText = 'position:fixed; top:-200px; opacity:0;';
+        document.body.appendChild(t);
+        t.select();
+        try { document.execCommand('copy'); done(); } catch(e) { toast('Could not copy', 'err'); }
+        t.remove();
+    }
 
     /* Marking a lead sold is done standing in front of somebody, so it is
        three taps and two numbers, not a form. */
@@ -4216,6 +4249,10 @@
        WhatsApp's own preview card - which is where the logo and the shop name
        show up - sits under the text rather than in the middle of it. */
     /* "Model: https://..." one line per model, set by the admin. */
+    /* Names are typed in two places by two people, so they are matched on
+       letters and digits only: "BP-2100 JOY" finds "bp 2100 joy". */
+    const exKey = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
     function exLinkMap() {
         const map = {};
         String(dbVis.expoLinks || '').split(/\n/).forEach(line => {
@@ -4223,7 +4260,7 @@
             if(i < 1) return;
             const name = line.slice(0, i).trim();
             const url = line.slice(i + 1).trim();
-            if(name && /^https?:\/\//i.test(url)) map[name.toLowerCase()] = url;
+            if(name && /^https?:\/\//i.test(url)) map[exKey(name)] = url;
         });
         return map;
     }
@@ -4236,8 +4273,7 @@
         const map = exLinkMap();
         const site = String(dbVis.expoLink || 'https://www.wepmyshop.com');
         const picked = String(models || '').split(/,\s*/).map(m => m.trim()).filter(Boolean);
-        const lines = picked.map(m => map[m.toLowerCase()] ? m + ': ' + map[m.toLowerCase()] : null)
-                            .filter(Boolean);
+        const lines = picked.map(m => map[exKey(m)] ? m + ': ' + map[exKey(m)] : null).filter(Boolean);
         return lines.length ? lines.join('\n') : site;
     }
 
@@ -4248,8 +4284,14 @@
             .replace(/\[Name\]/g, name || 'there')
             .replace(/\[Models\]/g, models || 'our products')
             .replace(/\[Company\]/g, company)
+            /* [Link] means "the link this customer should get" - their own
+               products where we have links for them, the company site where
+               we do not. Messages written before product links existed say
+               [Link], and they start working with no edit. [Site] is there
+               for anybody who wants the company link come what may. */
             .replace(/\[Links\]/g, exLinksFor(models))
-            .replace(/\[Link\]/g, link);
+            .replace(/\[Link\]/g, exLinksFor(models))
+            .replace(/\[Site\]/g, link);
     }
     function exWaLink(name, phone, models) {
         return 'https://wa.me/91' + exClean(phone) + '?text=' + encodeURIComponent(exWaText(name, models));
