@@ -1567,6 +1567,28 @@
       .rp-card, .rp-tblwrap, .rp-kpi { break-inside:avoid; box-shadow:none; }
       table.rp-tbl td, table.rp-tbl th { white-space:normal; }
     }
+
+    /* ---------- tracking: sections and the repair timeline --------------- */
+    .trk-sec { font-size:11.5px; font-weight:700; color:#7b8798; letter-spacing:.4px;
+               text-transform:uppercase; margin:14px 2px 8px; display:flex; align-items:center; gap:7px; }
+    .trk-sec:first-child { margin-top:0; }
+    .trk-sec span { background:#eef2f8; color:#5a6b85; border-radius:999px; padding:1px 8px;
+                    font-size:11px; letter-spacing:0; }
+    .trk-track { display:flex; align-items:center; gap:4px; margin:14px 0 18px; }
+    .trk-step { display:flex; flex-direction:column; align-items:center; gap:5px; flex:none; width:84px; }
+    .trk-step i { width:22px; height:22px; border-radius:50%; display:flex; align-items:center;
+                  justify-content:center; color:#fff; font-size:11px; font-style:normal; }
+    .trk-step span { font-size:10.5px; text-align:center; line-height:1.3; }
+    .trk-step.cur span { font-weight:700; }
+    .trk-link { flex:1; height:2px; background:#e2e8f0; border-radius:2px; }
+    .trk-ask { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:16px;
+               background:#f4f8ff; border:1px solid #d9e6fb; border-radius:12px; padding:13px 15px; }
+    .trk-ask b { font-size:13.5px; color:#1d2b3e; }
+    .trk-ask p { margin:3px 0 0; font-size:12px; color:#5a6b85; line-height:1.5; }
+    .trk-ask button { margin-left:auto; border:none; background:#0b63ce; color:#fff; border-radius:10px;
+                      padding:10px 17px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+    .trk-ask button:hover { background:#0a56b3; }
+    @media (max-width: 520px) { .trk-ask button { margin-left:0; width:100%; } .trk-step { width:66px; } }
     .ask-foot { font-size:11px; color:#8b97a8; text-align:center; margin-top:12px; line-height:1.6; }
   </style>
 </head>
@@ -1854,7 +1876,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbzGGMLK-Byrg-ceTJ9tKB0ppQdy2ZoGN7ihhUHn2uBtS9wa0kUvY_u09YAag1XGwd_S/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw1U2HWXv0x4iUWS1kQ1NGToXTZcFJ5wk0SKxWViRjBoNvFkeoN8L3NF8PAh_mnCb9g/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -7134,35 +7156,176 @@
     }
 
     // --- PREMIUM TICKET TRACKING UI ---
+    /* ---------- Tracking, including parts sent in for repair ---------------
+       A customer who types their number wants one answer: where is my thing.
+       Until now that only searched service calls, so anybody whose board was
+       lying in the workshop was told "not found". Both are searched now and
+       shown in one place, with a way to ask the team for an update. */
+
+    let globalRepairs = [];
+
+    const TRK_STAGES = ['Received', 'Under repair', 'Repaired', 'Dispatched'];
+
+    function trkStageIdx(r) {
+        if(r.stage === 'Not repairable') return 2;
+        let i = TRK_STAGES.indexOf(r.stage);
+        return i < 0 ? 0 : i;
+    }
+    function trkColour(r) {
+        if(r.stage === 'Not repairable') return '#e74c3c';
+        if(r.closed) return '#16a34a';
+        return '#ca8a04';
+    }
+
     async function trackTaskModal() {
-      const { value: taskId } = await Swal.fire({ title: uiText[currentLang].trackTitle, input: 'text', inputPlaceholder: 'e.g. CT-0001 or 10-digit Mobile', showCancelButton: true, confirmButtonText: 'Search', confirmButtonColor: '#0066cc', customClass: { popup: 'premium-swal' } });
-      if (taskId) { 
-          Swal.fire({title: 'Searching Data...', allowOutsideClick: false, didOpen: () => Swal.showLoading()}); 
-          apiCall('trackCustomerTask', {taskId: taskId}).then(tickets => {
-              if(!tickets || tickets.length === 0) { Swal.fire("Not Found", "No tickets found for this detail.", "error"); } 
-              else if(tickets.length === 1) { showSingleTicket(tickets[0]); } 
-              else {
-                  let h = `<div class="track-list-container">`;
-                  tickets.forEach((t, idx) => {
-                      let clr = t.status.toLowerCase() === 'closed' ? 'var(--success)' : (t.status.toLowerCase() === 'pending' ? 'var(--warning)' : 'var(--danger)');
-                      h += `<div class="ticket-card" onclick="openTicketIdx(${idx})">
-                              <div class="tc-header">
-                                <span class="tc-id"><i class="fa-solid fa-ticket" style="color:var(--text-secondary); margin-right:4px;"></i> ${t.taskId}</span>
-                                <span class="tc-date">${t.date}</span>
-                              </div>
-                              <div class="tc-body"><strong>Model:</strong> ${t.model}</div>
-                              <div class="tc-footer">
-                                <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${t.status}</span>
-                                <span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details <i class="fa-solid fa-angle-right"></i></span>
-                              </div>
-                            </div>`;
-                  });
-                  h += `</div>`;
-                  globalTickets = tickets;
-                  Swal.fire({title: "Select Ticket", html: h, width: '450px', showConfirmButton: false, showCloseButton: true});
-              }
-          }).catch(err => { Swal.fire('Error', err.message, 'error'); });
-      }
+      const { value: taskId } = await Swal.fire({ title: uiText[currentLang].trackTitle, input: 'text', inputPlaceholder: 'e.g. CT-0001, PW-0001 or 10-digit Mobile', showCancelButton: true, confirmButtonText: 'Search', confirmButtonColor: '#0066cc', customClass: { popup: 'premium-swal' } });
+      if (!taskId) return;
+      Swal.fire({title: 'Searching Data...', allowOutsideClick: false, didOpen: () => Swal.showLoading()});
+      /* An older backend has no repair lookup; that must not break the search. */
+      Promise.all([
+          apiCall('trackCustomerTask', {taskId: taskId}).catch(() => []),
+          apiCall('trackPostWarranty', {taskId: taskId}).catch(() => [])
+      ]).then(([tickets, repairs]) => {
+          tickets = tickets || []; repairs = repairs || [];
+          globalTickets = tickets; globalRepairs = repairs;
+          if(!tickets.length && !repairs.length) {
+              return Swal.fire("Not Found", "Nothing found for that number or task id.", "error");
+          }
+          if(tickets.length === 1 && !repairs.length) return showSingleTicket(tickets[0]);
+          if(repairs.length === 1 && !tickets.length) return showRepairIdx(0);
+          Swal.fire({ title: "Your requests", html: trkListHtml(tickets, repairs),
+                      width: '460px', showConfirmButton: false, showCloseButton: true });
+      }).catch(err => { Swal.fire('Error', err.message, 'error'); });
+    }
+
+    function trkListHtml(tickets, repairs) {
+        let h = `<div class="track-list-container">`;
+        if(tickets.length) {
+            h += `<div class="trk-sec">Service calls <span>${tickets.length}</span></div>`;
+            tickets.forEach((t, idx) => {
+                let clr = String(t.status).toLowerCase() === 'closed' ? 'var(--success)'
+                        : (String(t.status).toLowerCase() === 'pending' ? 'var(--warning)' : 'var(--danger)');
+                h += `<div class="ticket-card" onclick="openTicketIdx(${idx})">
+                        <div class="tc-header">
+                          <span class="tc-id"><i class="fa-solid fa-ticket" style="color:var(--text-secondary); margin-right:4px;"></i> ${escapeAsk(t.taskId)}</span>
+                          <span class="tc-date">${escapeAsk(t.date)}</span>
+                        </div>
+                        <div class="tc-body"><strong>Model:</strong> ${escapeAsk(t.model)}</div>
+                        <div class="tc-footer">
+                          <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${escapeAsk(t.status)}</span>
+                          <span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details <i class="fa-solid fa-angle-right"></i></span>
+                        </div>
+                      </div>`;
+            });
+        }
+        if(repairs.length) {
+            h += `<div class="trk-sec">Parts with our service centre <span>${repairs.length}</span></div>`;
+            repairs.forEach((r, idx) => {
+                let clr = trkColour(r);
+                h += `<div class="ticket-card" onclick="showRepairIdx(${idx})">
+                        <div class="tc-header">
+                          <span class="tc-id"><i class="fa-solid fa-screwdriver-wrench" style="color:var(--text-secondary); margin-right:4px;"></i> ${escapeAsk(r.taskId) || 'Repair'}</span>
+                          <span class="tc-date">${escapeAsk(r.recDate)}</span>
+                        </div>
+                        <div class="tc-body"><strong>${escapeAsk(r.partType)}</strong> &middot; ${escapeAsk(r.model)}</div>
+                        <div class="tc-footer">
+                          <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${escapeAsk(r.stage)}</span>
+                          <span style="font-size:12px; font-weight:600; color:var(--accent-blue);">Details <i class="fa-solid fa-angle-right"></i></span>
+                        </div>
+                      </div>`;
+            });
+        }
+        return h + `</div>`;
+    }
+
+    function showRepairIdx(i) {
+        let r = globalRepairs[i];
+        if(!r) return;
+        let clr = trkColour(r), at = trkStageIdx(r);
+        let nr = r.stage === 'Not repairable';
+
+        let steps = TRK_STAGES.map((s, k) => {
+            let label = (nr && k === 2) ? 'Not repairable' : s;
+            let done = k <= at, cur = k === at;
+            let col = done ? (nr && k === 2 ? '#e74c3c' : '#16a34a') : '#cbd5e1';
+            return `<div class="trk-step${cur ? ' cur' : ''}">
+                      <i style="background:${col};">${done ? '&#10003;' : ''}</i>
+                      <span style="color:${done ? '#1d2b3e' : '#94a3b8'};">${label}</span>
+                    </div>`;
+        }).join('<div class="trk-link"></div>');
+
+        let html = `
+        <div class="detail-view">
+          <div class="dv-header" style="align-items:flex-start;">
+            <div>
+              <h3 style="margin-bottom:6px;">${escapeAsk(r.taskId) || 'Repair'}</h3>
+              <span class="status-badge" style="background-color:${clr}15; color:${clr}; border:1px solid ${clr}40;">${escapeAsk(r.stage)}</span>
+            </div>
+          </div>
+          <div class="trk-track">${steps}</div>
+          <div class="dv-grid">
+            <div class="dv-item"><label>Received on</label><span>${escapeAsk(r.recDate) || '—'}</span></div>
+            <div class="dv-item"><label>With us for</label><span>${escapeAsk(r.tat)}</span></div>
+            <div class="dv-item"><label>Part</label><span>${escapeAsk(r.partType) || '—'}</span></div>
+            <div class="dv-item"><label>Model</label><span>${escapeAsk(r.model) || '—'}</span></div>
+            <div class="dv-item"><label>Serial No</label><span>${escapeAsk(r.serial) || '—'}</span></div>
+            <div class="dv-item"><label>Stage</label><span style="color:${clr}">${escapeAsk(r.stage)}</span></div>
+            <div class="dv-item dv-issue"><label>Reported Issue</label><span>${escapeAsk(r.issue) || '—'}</span></div>
+            ${r.actionTaken ? `<div class="dv-item dv-issue"><label>Work done</label><span style="color:var(--accent-blue)">${escapeAsk(r.actionTaken)}</span></div>` : ''}
+            ${nr && r.reason ? `<div class="dv-item dv-issue"><label>Why it could not be repaired</label><span style="color:#e74c3c">${escapeAsk(r.reason)}</span></div>` : ''}
+            ${r.closed && r.trackNo ? `<div class="dv-item dv-issue"><label>Sent back &mdash; docket</label><span>${escapeAsk(r.trackNo)}${r.docNo ? ' &nbsp;·&nbsp; Invoice ' + escapeAsk(r.docNo) : ''}</span></div>` : ''}
+          </div>
+          <div class="trk-ask">
+            <div>
+              <b>Need an update on this?</b>
+              <p>Ask our service team and someone will get back to you on the number you searched with.</p>
+            </div>
+            <button type="button" onclick="trkAskUpdate(${i})">
+              <i class="fa-solid fa-headset"></i> Ask the team</button>
+          </div>
+        </div>`;
+        Swal.fire({ html: html, width: '560px', showConfirmButton: false, showCloseButton: true,
+                    customClass: { popup: 'premium-swal' } });
+    }
+
+    /* Raises a normal service call that says which repair it is about, so it
+       lands in the same queue the team already works from. */
+    function trkAskUpdate(i) {
+        let r = globalRepairs[i];
+        if(!r) return;
+        Swal.fire({
+            title: 'Ask for an update',
+            html: `<p style="font-size:13.5px; color:#5a6b85; line-height:1.6;">
+                     We will raise a request against <b>${escapeAsk(r.taskId)}</b> and the service team
+                     will come back to you. Tell us your name and the best number to call.</p>`,
+            input: 'text', inputPlaceholder: 'Your name',
+            showCancelButton: true, confirmButtonText: 'Next', confirmButtonColor: '#0066cc'
+        }).then(n => {
+            if(!n.isConfirmed || !String(n.value || '').trim()) return;
+            let name = String(n.value).trim();
+            Swal.fire({
+                title: 'Your mobile number',
+                input: 'text', inputPlaceholder: '10 digits',
+                showCancelButton: true, confirmButtonText: 'Send', confirmButtonColor: '#0066cc'
+            }).then(p => {
+                let phone = String(p.value || '').replace(/[^0-9]/g, '');
+                if(!p.isConfirmed) return;
+                if(phone.length < 10) return Swal.fire('Check the number', 'Please enter a 10-digit mobile number.', 'warning');
+                Swal.fire({title:'Sending...', allowOutsideClick:false, didOpen:()=>Swal.showLoading()});
+                apiCall('ct_processForm', { formObject: {
+                    customerName: name, contactNumber: phone,
+                    model: r.model || '', serialNumber: r.serial || 'N/A',
+                    location: '', state: 'N/A', warrantyStatus: false,
+                    problemDesc: 'STATUS UPDATE REQUEST for repair ' + (r.taskId || '') +
+                                 ' (' + (r.partType || 'part') + ', received ' + (r.recDate || '') + ')',
+                    actionTaken: 'Customer Web Request', callHandledBy: 'System',
+                    status: 'Pending', assignedTo: 'Unassigned'
+                }}).then(res => {
+                    Swal.fire('Sent', 'The team has your request. Reference: ' +
+                        String(res).replace('Entry Saved! Task No: ', ''), 'success');
+                }).catch(e => Swal.fire('Error', e.message, 'error'));
+            });
+        });
     }
 
     function openTicketIdx(idx) { if(globalTickets && globalTickets[idx]) { showSingleTicket(globalTickets[idx]); } }
