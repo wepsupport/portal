@@ -312,6 +312,19 @@
     .pwq-dlgbody { overflow:auto; padding:16px 18px 20px; }
     .pwq-dlgbody .panel { margin:0 !important; border:none !important; box-shadow:none !important;
         background:transparent !important; padding:0 !important; }
+    .ex-score { background:#fff; border:1px solid #e6eaef; border-radius:13px; padding:6px 4px; margin-bottom:6px; }
+    .ex-scorerow { display:flex; align-items:center; gap:10px; padding:9px 12px; border-bottom:1px solid #f4f6f9;
+        font-size:12.5px; }
+    .ex-scorerow:last-child { border-bottom:none; }
+    .ex-scorerow .nm { width:120px; font-weight:700; color:#17213a; overflow:hidden;
+        text-overflow:ellipsis; white-space:nowrap; flex:none; }
+    .ex-scorerow .bar { flex:1; height:8px; background:#eef2f8; border-radius:999px; overflow:hidden; min-width:60px; }
+    .ex-scorerow .bar i { display:block; height:100%; background:#e8117f; border-radius:999px; }
+    .ex-scorerow .n { width:34px; text-align:right; font-weight:700; color:#17213a; flex:none; }
+    .ex-scorerow .sold { width:70px; text-align:right; color:#00835f; font-weight:600; flex:none; }
+    .ex-scorerow .rate { width:46px; text-align:right; color:#5a6b85; flex:none; }
+    .ex-scorerow .adv { width:92px; text-align:right; color:#6c5ce7; font-weight:600; flex:none; }
+    @media (max-width: 760px) { .ex-scorerow .rate, .ex-scorerow .bar { display:none; } }
     .pwq-sec { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700;
         color:#5a6b85; letter-spacing:.5px; text-transform:uppercase; margin:18px 2px 10px; }
     .pwq-sec:first-child { margin-top:4px; }
@@ -1142,6 +1155,17 @@
       <div><label>Company link</label><input type="text" id="setExLink" placeholder="https://www.wepmyshop.com"></div>
     </div>
 
+    <label style="margin-top:12px;" for="setExStats">Staff ko apne numbers dikhaye?</label>
+    <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
+      On karne par Expo se login karne wale staff ko unka apna poora data dikhega &mdash;
+      kitne lead, kitne sale me convert hue, advance, aur day-wise graph. Har staff ko sirf
+      apna data dikhta hai, kisi aur ka nahi.
+    </p>
+    <select id="setExStats" style="width:auto; min-width:180px; margin:0 0 4px;">
+      <option value="no">Band &mdash; sirf apni leads ki list</option>
+      <option value="yes">Chalu &mdash; leads + numbers + graph</option>
+    </select>
+
     <label style="margin-top:12px;">WhatsApp message</label>
     <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
       <code>[Name]</code>, <code>[Models]</code>, <code>[Company]</code> aur <code>[Link]</code>
@@ -1288,7 +1312,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbx6C9GqmzYhSuuRwKepCBzfH1z3bhJG_BNEudHnYW6nsoRMRVwCeQF6We3C0WPUFDu5/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxXfaHA5_xev16EckbzulA8vLK69mXRKdx9PwEwi8f6FyzJfdtPe5SgKAoMJYC61Pkc/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1720,6 +1744,7 @@
       if(host && !EX.leads.length) host.innerHTML = '<div class="pwq-empty">Fetching leads&hellip;</div>';
       apiCall('expo_list').then(function(d) {
           EX.leads = (d && d.leads) || [];
+          EX.staff = (d && d.staff) || [];
           exFillStaff();
           exRender();
           if(say) toastMini('Up to date');
@@ -1727,7 +1752,9 @@
           /* a live stall wants this to move on its own */
           EX.timer = setInterval(function() {
               if(document.getElementById('expoPortal').style.display === 'none') return clearInterval(EX.timer);
-              apiCall('expo_list').then(function(r) { EX.leads = (r && r.leads) || []; exRender(); }).catch(function(){});
+              apiCall('expo_list').then(function(r) {
+                  EX.leads = (r && r.leads) || []; EX.staff = (r && r.staff) || []; exRender();
+              }).catch(function(){});
           }, 30000);
       }).catch(function(e) {
           if(host) host.innerHTML = '<div class="pwq-empty" style="color:#d63031;">Could not load the leads. ' +
@@ -1796,7 +1823,10 @@
       pwTiles('exTiles', [
           { label: 'Leads', value: EX.leads.length, color: '#0984e3' },
           { label: 'Today', value: EX.leads.filter(function(l) { return l.day === today; }).length, color: '#e8117f' },
-          { label: 'Thanked', value: sent, color: '#00b894' },
+          { label: 'Sold', value: EX.leads.filter(function(l) { return l.deal === 'Converted'; }).length,
+            color: '#00b894' },
+          { label: 'Advance', value: exMoney(EX.leads.reduce(function(a, l) {
+              return a + (l.deal === 'Converted' ? (l.advance || 0) : 0); }, 0)), color: '#6c5ce7' },
           { label: 'Still to thank', value: EX.leads.length - sent,
             color: (EX.leads.length - sent) ? '#e67e22' : '#95a5a6' }
       ]);
@@ -1821,7 +1851,7 @@
       });
       order.sort(function(a, b) { return a < b ? 1 : a > b ? -1 : 0; });
 
-      host.innerHTML = order.map(function(k) {
+      host.innerHTML = exScoreboard() + order.map(function(k) {
           return '<div class="pwq-sec"><i class="fa-solid fa-calendar-day"></i> ' +
                  pwEsc(exDayName(k === 'none' ? '' : k)) +
                  '<span>' + byDay[k].length + '</span></div>' + exCards(byDay[k]);
@@ -1834,6 +1864,8 @@
           var p = exClean(l.phone);
           return '<div class="pwq-card" style="cursor:default;">' +
             '<div class="pwq-top"><span class="pwq-id">' + pwEsc(l.leadNo) + '</span>' +
+              '<span class="pwq-tag ' + EX_DEAL_TAG[l.deal || 'Open'] + '">' +
+              EX_DEAL_NAME[l.deal || 'Open'] + '</span>' +
               '<span class="pwq-tag ' + (isSent ? 'green' : 'amber') + '">' +
               (isSent ? 'Thanked' : 'Not sent') + '</span></div>' +
             '<div class="pwq-name" style="cursor:default;">' + (pwEsc(l.name) || '(no name)') + '</div>' +
@@ -1848,7 +1880,15 @@
               (pwEsc(l.staff) || '&mdash;') + ' &middot; ' + pwEsc(l.when) +
               (l.photo ? ' &middot; <a href="' + pwEsc(l.photo) + '" target="_blank" rel="noopener" ' +
                  'style="color:#0984e3;">card</a>' : '') + '</div>' +
-            '<div class="pwq-foot" style="gap:7px;">' +
+            (l.deal === 'Converted'
+            ? '<div class="pwq-line" style="color:#00835f; margin-top:5px;"><b>Sold</b> ' +
+              (pwEsc(l.soldModel) || '&mdash;') +
+              (l.advance ? ' &middot; advance ' + exMoney(l.advance) : '') +
+              (l.dealRemark ? '<br>' + pwEsc(l.dealRemark) : '') + '</div>'
+            : l.deal === 'Lost'
+            ? '<div class="pwq-line" style="color:#d63031; margin-top:5px;">Lost' +
+              (l.dealRemark ? ' &mdash; ' + pwEsc(l.dealRemark) : '') + '</div>' : '') +
+          '<div class="pwq-foot" style="gap:7px;">' +
               (p ? '<a href="' + exWaLink(l) + '" target="_blank" rel="noopener" ' +
                    'onclick="exMark(\'' + pwEsc(l.leadNo) + '\', true)" ' +
                    'style="flex:1; text-align:center; background:#25D366; color:#fff; border-radius:9px; ' +
@@ -1858,8 +1898,123 @@
                 'style="border:1px solid #dcdde1; background:#fff; color:#2d3f57; border-radius:9px; ' +
                 'padding:9px 11px; font-size:12px; cursor:pointer; font-family:inherit;">' +
                 (isSent ? 'Undo' : 'Mark sent') + '</button>' +
+              '<button onclick="exDealBox(\'' + pwEsc(l.leadNo) + '\')" title="Deal status" ' +
+                'style="border:1px solid #dcdde1; background:#fff; color:#2d3f57; border-radius:9px; ' +
+                'padding:9px 11px; font-size:12px; cursor:pointer; font-family:inherit;">' +
+                '<i class="fa-solid fa-handshake"></i></button>' +
+              '<button onclick="exDelete(\'' + pwEsc(l.leadNo) + '\')" title="Delete lead" ' +
+                'style="border:1px solid #f3c6c6; background:#fff; color:#d63031; border-radius:9px; ' +
+                'padding:9px 11px; font-size:12px; cursor:pointer; font-family:inherit;">' +
+                '<i class="fa-solid fa-trash"></i></button>' +
             '</div></div>';
       }).join('') + '</div>';
+  }
+
+  var EX_DEAL_TAG  = { Open: 'amber', Converted: 'green', Lost: 'red' };
+  var EX_DEAL_NAME = { Open: 'Open', Converted: 'Sold', Lost: 'Lost' };
+  function exMoney(n) { return '\u20b9' + Number(n || 0).toLocaleString('en-IN'); }
+
+  /* Who captured what, and what came of it. The coordinator asks this at the
+     end of every day, so it sits above the list rather than in a report. */
+  function exScoreboard() {
+      var rows = (EX.staff || []).slice();
+      if(!rows.length) return '';
+      var top = Math.max.apply(null, rows.map(function(r) { return r.leads; }).concat([1]));
+      return '<div class="pwq-sec" style="margin-top:4px;"><i class="fa-solid fa-ranking-star"></i> ' +
+        'Who captured what<span>' + rows.length + '</span></div>' +
+        '<div class="ex-score">' + rows.map(function(r) {
+          var rate = r.leads ? Math.round(r.converted / r.leads * 100) : 0;
+          return '<div class="ex-scorerow">' +
+            '<span class="nm">' + pwEsc(r.staff) + '</span>' +
+            '<span class="bar"><i style="width:' + (r.leads / top * 100).toFixed(1) + '%;"></i></span>' +
+            '<span class="n">' + r.leads + '</span>' +
+            '<span class="sold">' + r.converted + ' sold</span>' +
+            '<span class="rate">' + rate + '%</span>' +
+            '<span class="adv">' + exMoney(r.advance) + '</span>' +
+          '</div>';
+        }).join('') + '</div>';
+  }
+
+  /* The coordinator can set a deal too - a phone call after the show often
+     lands with them, not with whoever was on the stall. */
+  function exDealBox(leadNo) {
+      var l = EX.leads.filter(function(x) { return x.leadNo === leadNo; })[0];
+      if(!l) return;
+      var models = (l.interested || '').split(/,\s*/).filter(Boolean);
+      if(l.soldModel && models.indexOf(l.soldModel) < 0) models.push(l.soldModel);
+      Swal.fire({
+          title: (l.name || l.leadNo),
+          html: '<div style="text-align:left; font-size:13.5px;">' +
+            '<p style="margin:0 0 12px; color:#7f8fa6;">' + pwEsc(l.company || '') +
+              (l.phone ? ' &middot; ' + pwEsc(l.phone) : '') + '</p>' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Where did it go?</label>' +
+            '<select id="swDeal" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;">' +
+              ['Open','Converted','Lost'].map(function(k) {
+                return '<option value="' + k + '"' + (l.deal === k ? ' selected' : '') + '>' +
+                       EX_DEAL_NAME[k] + '</option>'; }).join('') + '</select>' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Model sold</label>' +
+            '<input id="swModel" list="swModels" value="' + pwEsc(l.soldModel || '') +
+              '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;">' +
+            '<datalist id="swModels">' + models.map(function(m) {
+                return '<option value="' + pwEsc(m) + '">'; }).join('') + '</datalist>' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Advance received</label>' +
+            '<input id="swAdv" inputmode="numeric" value="' + (l.advance || '') +
+              '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;">' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Remark</label>' +
+            '<input id="swRemark" value="' + pwEsc(l.dealRemark || '') +
+              '" style="width:100%; margin:6px 0 0; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;"></div>',
+          showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: '#44bd32',
+          preConfirm: function() {
+              return { deal: document.getElementById('swDeal').value,
+                       soldModel: document.getElementById('swModel').value,
+                       advance: Number(String(document.getElementById('swAdv').value).replace(/[^0-9.]/g, '')) || 0,
+                       remark: document.getElementById('swRemark').value };
+          }
+      }).then(function(r) {
+          if(!r.isConfirmed || !r.value) return;
+          l.deal = r.value.deal; l.soldModel = r.value.soldModel;
+          l.advance = r.value.advance; l.dealRemark = r.value.remark;
+          EX.staff = null;
+          exRender();
+          apiCall('expo_setDeal', { leadNo: leadNo, adminPw: EX_ADMIN_PW, deal: r.value.deal,
+                   soldModel: r.value.soldModel, advance: r.value.advance, remark: r.value.remark })
+            .then(function() { exLoad(false); })
+            .catch(function(e) { Swal.fire('Error', e.message, 'error'); });
+      });
+  }
+
+  /* Deleting asks for the coordinator's own password every time. It takes the
+     card photo out of Drive with the row, and it cannot be undone, so the
+     dialog says both of those things before anything happens. */
+  var EX_ADMIN_PW = 'admin@1435';
+  function exDelete(leadNo) {
+      var l = EX.leads.filter(function(x) { return x.leadNo === leadNo; })[0];
+      if(!l) return;
+      Swal.fire({
+          title: 'Delete this lead?',
+          html: '<div style="text-align:left; font-size:13.5px; color:#2d3f57;">' +
+            '<b>' + pwEsc(l.name || l.leadNo) + '</b>' +
+            (l.company ? ' &middot; ' + pwEsc(l.company) : '') +
+            '<p style="margin:10px 0 0; color:#d63031;">The row goes from the sheet and the ' +
+            'visiting card photo goes from Drive. This cannot be undone.</p></div>',
+          input: 'password', inputPlaceholder: 'Delete password',
+          showCancelButton: true, confirmButtonText: 'Delete', confirmButtonColor: '#d63031'
+      }).then(function(r) {
+          if(!r.isConfirmed) return;
+          if(String(r.value || '') !== EX_ADMIN_PW)
+              return Swal.fire('Wrong password', 'Nothing was deleted.', 'error');
+          apiCall('expo_delete', { leadNo: leadNo, adminPw: r.value }).then(function(res) {
+              EX.leads = EX.leads.filter(function(x) { return x.leadNo !== leadNo; });
+              EX.staff = null;
+              exRender();
+              toastMini(res && res.photoRemoved ? 'Lead and card deleted' : 'Lead deleted');
+              exLoad(false);
+          }).catch(function(e) { Swal.fire('Error', e.message, 'error'); });
+      });
   }
 
   function exMark(leadNo, sent) {
@@ -1876,14 +2031,16 @@
       var list = exView();
       if(!list.length) return Swal.fire('Nothing to export', 'No leads match the current filters.', 'info');
       var cols = ['Lead No','When','Name','Phone','Company','Email','Interested In','Notes',
-                  'Captured By','WhatsApp','Card Photo'];
+                  'Captured By','WhatsApp','Deal','Sold Model','Advance','Deal On','Deal Remark','Card Photo'];
       var cell = function(v) { return '<Cell><Data ss:Type="String">' + pwEsc(v == null ? '' : v) + '</Data></Cell>'; };
       var xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
           'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Expo Leads"><Table>' +
           '<Row>' + cols.map(cell).join('') + '</Row>' +
           list.map(function(l) {
               return '<Row>' + [l.leadNo, l.when, l.name, l.phone, l.company, l.email, l.interested,
-                                l.notes, l.staff, l.waStatus, l.photo].map(cell).join('') + '</Row>';
+                                l.notes, l.staff, l.waStatus, EX_DEAL_NAME[l.deal || 'Open'],
+                                l.soldModel, l.advance || '', l.dealAt, l.dealRemark,
+                                l.photo].map(cell).join('') + '</Row>';
           }).join('') + '</Table></Worksheet></Workbook>';
       var blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
       var a = document.createElement('a');
@@ -1897,9 +2054,9 @@
      Staff names, the model list and the WhatsApp message live in the same
      Settings sheet the rest of the portal uses, so the capture screen picks
      them up on its next open with nothing to redeploy. */
-  var EX_SET_KEYS = ['expoStaff', 'expoCats', 'expoCompany', 'expoLink', 'expoWaMsg'];
+  var EX_SET_KEYS = ['expoStaff', 'expoCats', 'expoCompany', 'expoLink', 'expoWaMsg', 'expoStats'];
   var EX_SET_FIELD = { expoStaff:'setExStaff', expoCats:'setExCats', expoCompany:'setExCompany',
-                       expoLink:'setExLink', expoWaMsg:'setExWa' };
+                       expoLink:'setExLink', expoWaMsg:'setExWa', expoStats:'setExStats' };
 
   function exLoadSetup() {
       apiCall('settings_get').then(function(cfg) {
@@ -4073,7 +4230,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv15";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv16";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
