@@ -1184,7 +1184,9 @@
     <label style="margin-top:12px;">WhatsApp message</label>
     <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
       <code>[Name]</code>, <code>[Models]</code>, <code>[Company]</code> aur <code>[Link]</code>
-      bhejte waqt bhar jaate hain. <code>*taara*</code> ke beech ka text WhatsApp me bold hota hai.
+      bhejte waqt bhar jaate hain. <b><code>[Link]</code> ab customer ke apne product ka link
+      bhejta hai</b> (jo usne select kiya) &mdash; jiska link set nahi hai uske liye upar wala
+      company link. Hamesha company link hi bhejna ho to <code>[Site]</code> likhiye. <code>*taara*</code> ke beech ka text WhatsApp me bold hota hai.
       Link apni line par rakhiye &mdash; WhatsApp usi se neeche preview card banata hai jisme aapki
       site ka logo aur naam dikhta hai (WhatsApp link se image attach nahi hoti, preview hi hota hai).
     </p>
@@ -1327,7 +1329,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbwun4jFb5EpxaqZuVYgMDI3vEvwqApkatlu17k6hyJqKVLYPXVtqldL35s_Fga7t7jA/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzeIQyk_EbkbdxTA53kAkmf-qlc2efqbY1_DjGxp6XatTVHbjSNUlFdlszaZ8kmV7kg/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1762,13 +1764,16 @@
   function exClean(v) { var d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; }
 
   /* "Model: https://..." one line per model, from the setup panel. */
+  /* Matched on letters and digits only, so "BP-2100 JOY" finds "bp 2100 joy". */
+  function exKey(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
   function exLinkMap() {
       var map = {};
       String(((EX.cfg || {}).expoLinks) || '').split(/\n/).forEach(function(line) {
           var i = line.indexOf(':');
           if(i < 1) return;
           var name = line.slice(0, i).trim(), url = line.slice(i + 1).trim();
-          if(name && /^https?:\/\//i.test(url)) map[name.toLowerCase()] = url;
+          if(name && /^https?:\/\//i.test(url)) map[exKey(name)] = url;
       });
       return map;
   }
@@ -1777,7 +1782,7 @@
       var site = (EX.cfg || {}).expoLink || 'https://www.wepmyshop.com';
       var lines = String(models || '').split(/,\s*/).map(function(m) { return m.trim(); })
           .filter(Boolean)
-          .map(function(m) { return map[m.toLowerCase()] ? m + ': ' + map[m.toLowerCase()] : null; })
+          .map(function(m) { return map[exKey(m)] ? m + ': ' + map[exKey(m)] : null; })
           .filter(Boolean);
       return lines.length ? lines.join('\n') : site;
   }
@@ -1790,8 +1795,12 @@
           .replace(/\[Name\]/g, l.name || 'there')
           .replace(/\[Models\]/g, l.interested || 'our products')
           .replace(/\[Company\]/g, company)
+          /* [Link] means the link this customer should get - theirs where we
+             have one, the company site where we do not. Messages written
+             before product links existed say [Link] and keep working. */
           .replace(/\[Links\]/g, exLinksFor(l.interested))
-          .replace(/\[Link\]/g, link);
+          .replace(/\[Link\]/g, exLinksFor(l.interested))
+          .replace(/\[Site\]/g, link);
   }
   function exWaLink(l) {
       return 'https://wa.me/91' + exClean(l.phone) + '?text=' + encodeURIComponent(exWaText(l));
@@ -1931,7 +1940,11 @@
                 .map(function(m) { return '<span class="pwq-tag blue">' + pwEsc(m) + '</span>'; }).join('') +
                 '</div>' : '') +
             '<div class="pwq-line">' + (pwEsc(l.company) || '&mdash;') + '<br>' +
-              (p ? '<a href="tel:' + pwEsc(p) + '" style="color:#0984e3; text-decoration:none;">' + pwEsc(p) + '</a>' : 'no number') +
+              (p ? '<a href="tel:' + pwEsc(p) + '" style="color:#0984e3; text-decoration:none;">' + pwEsc(p) + '</a>' +
+                   '<button type="button" onclick="event.stopPropagation(); exCopy(\'' + pwEsc(p) + '\', this)" ' +
+                   'style="border:1px solid #d9e6fb; background:#f4f8ff; color:#0b63ce; border-radius:7px; ' +
+                   'padding:3px 8px; font-size:11px; font-weight:700; font-family:inherit; cursor:pointer; ' +
+                   'margin-left:6px;"><i class="fa-regular fa-copy"></i> Copy</button>' : 'no number') +
               (l.email ? ' &middot; ' + pwEsc(l.email) : '') +
               (l.notes ? '<br>' + pwEsc(l.notes) : '') + '</div>' +
             '<div class="pwq-line" style="color:#9aa7b8; margin-top:4px;">' +
@@ -1971,6 +1984,28 @@
   var EX_DEAL_TAG  = { Open: 'amber', Converted: 'green', Lost: 'red' };
   var EX_DEAL_NAME = { Open: 'Open', Converted: 'Sold', Lost: 'Lost' };
   function exMoney(n) { return '\u20b9' + Number(n || 0).toLocaleString('en-IN'); }
+
+  /* Copy a number. navigator.clipboard needs a secure origin, which an admin
+     opened over plain http would not have, so there is a plain fallback. */
+  function exCopy(text, btn) {
+      var done = function() {
+          if(!btn) return;
+          var was = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Copied';
+          setTimeout(function() { btn.innerHTML = was; }, 1400);
+      };
+      if(navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(done).catch(function() { exCopyFallback(text, done); });
+      } else exCopyFallback(text, done);
+  }
+  function exCopyFallback(text, done) {
+      var t = document.createElement('textarea');
+      t.value = text;
+      t.style.cssText = 'position:fixed; top:-200px; opacity:0;';
+      document.body.appendChild(t); t.select();
+      try { document.execCommand('copy'); done(); } catch(e) { toastMini('Could not copy'); }
+      t.remove();
+  }
 
   /* Who captured what, and what came of it. The coordinator asks this at the
      end of every day, so it sits above the list rather than in a report. */
@@ -2154,7 +2189,8 @@
                    .replace(/\[Models\]/g, sample.join(', '))
                    .replace(/\[Company\]/g, company)
                    .replace(/\[Links\]/g, links)
-                   .replace(/\[Link\]/g, link);
+                   .replace(/\[Link\]/g, links)
+                   .replace(/\[Site\]/g, link);
       box.innerHTML = '<b style="display:block; font-size:11px; color:#1e7a44; letter-spacing:.4px; ' +
           'margin-bottom:7px;">PREVIEW</b>' + pwEsc(out).replace(/\n/g, '<br>') +
           '<div style="margin-top:9px; border-top:1px solid #bfe9cd; padding-top:8px; font-size:11.5px; ' +
@@ -4300,7 +4336,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv17";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv18";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
