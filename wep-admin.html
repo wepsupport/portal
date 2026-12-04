@@ -299,6 +299,49 @@
     .pwq-chip .ct { font-size:11px; color:#fff; background:#5a6b85; border-radius:999px; padding:1px 7px; }
     .pwq-chip.hot .ct { background:#e74c3c; }
 
+    /* the work panels, shown as dialogs */
+    .pwq-dlgback { position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:9200;
+        display:none; align-items:flex-start; justify-content:center; padding:28px 16px; overflow:auto; }
+    .pwq-dlgback.on { display:flex; }
+    .pwq-dlg { background:#fff; border-radius:15px; width:min(760px, 100%); box-shadow:0 24px 60px rgba(16,24,40,.28);
+        display:flex; flex-direction:column; max-height:calc(100vh - 56px); }
+    .pwq-dlghead { display:flex; align-items:center; gap:12px; padding:15px 18px; border-bottom:1px solid #eceff3; }
+    .pwq-dlghead h4 { margin:0; font-size:15.5px; color:#17213a; flex:1; }
+    .pwq-dlghead button { border:none; background:#eef2f8; color:#4a6079; width:32px; height:32px;
+        border-radius:50%; font-size:17px; cursor:pointer; }
+    .pwq-dlgbody { overflow:auto; padding:16px 18px 20px; }
+    .pwq-dlgbody .panel { margin:0 !important; border:none !important; box-shadow:none !important;
+        background:transparent !important; padding:0 !important; }
+    .pwq-sec { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700;
+        color:#5a6b85; letter-spacing:.5px; text-transform:uppercase; margin:18px 2px 10px; }
+    .pwq-sec:first-child { margin-top:4px; }
+    .pwq-sec span { background:#eef2f8; color:#4a6079; border-radius:999px; padding:1px 9px;
+        font-size:11.5px; letter-spacing:0; }
+    .pwq-sec i { color:var(--brand); }
+    .pwq-loose { font-size:11.5px; color:#9aa7b8; margin:4px 2px 9px; letter-spacing:.3px; }
+    .pwq-band { border:1px solid #e9edf2; border-radius:13px; background:#fbfcfe; padding:10px 11px 11px;
+        margin-bottom:11px; }
+    .pwq-bandhead { display:flex; align-items:center; gap:9px; cursor:pointer; padding:3px 3px 10px; }
+    .pwq-bandhead .av { width:27px; height:27px; border-radius:50%; background:#e8117f; color:#fff;
+        font-size:11px; font-weight:700; display:flex; align-items:center; justify-content:center; flex:none; }
+    .pwq-bandhead .nm { font-size:14px; font-weight:700; color:#17213a; overflow:hidden;
+        text-overflow:ellipsis; white-space:nowrap; }
+    .pwq-bandhead .ct { font-size:11px; color:#5a6b85; background:#eef2f8; border-radius:999px;
+        padding:2px 9px; white-space:nowrap; flex:none; }
+    .pwq-bandhead .ct.hot { background:#fdeaea; color:#d63031; }
+    .pwq-bandhead .go { margin-left:auto; font-size:11.5px; font-weight:600; color:var(--brand);
+        white-space:nowrap; }
+    .pwq-bandhead:hover .go { text-decoration:underline; }
+    .pwq-pick { position:absolute; top:9px; right:9px; z-index:2; }
+    .pwq-pick input { width:17px; height:17px; accent-color:#44bd32; cursor:pointer; }
+    .pwq-card.picked { border-color:#44bd32; background:#f6fff5; }
+    .pwq-card.picked .pwq-top { padding-right:22px; }
+    .pwq-pickbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:#eafaf0;
+        border:1px solid #bfe9cd; border-radius:11px; padding:10px 14px; margin-bottom:13px;
+        font-size:13px; color:#1e7a44; font-weight:600; }
+    .pwq-pickbar button { border:none; background:#44bd32; color:#fff; border-radius:9px;
+        padding:9px 15px; font-size:12.5px; font-weight:600; cursor:pointer; }
+    .pwq-pickbar button.ghost { background:transparent; color:#1e7a44; border:1px solid #bfe9cd; }
     .pwq-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(255px,1fr)); gap:11px; }
     .pwq-card { border:1px solid #e6eaef; border-radius:11px; background:#fff; padding:12px 13px 11px;
         cursor:pointer; transition:.15s; position:relative; }
@@ -393,6 +436,7 @@
       <a class="sn-item" data-go="wcr"     onclick="navGo('wcr')"><i class="fa-solid fa-recycle"></i><span>WCR Defective</span></a>
       <a class="sn-item" data-go="quality" id="snQuality" style="display:none;" onclick="navGo('quality')"><i class="fa-solid fa-clipboard-check"></i><span>Quality</span></a>
       <a class="sn-item" data-go="db"      onclick="navGo('db')"><i class="fa-solid fa-database"></i><span>Database</span></a>
+      <a class="sn-item" data-go="expo"    onclick="navGo('expo')"><i class="fa-solid fa-id-card"></i><span>Expo Leads</span></a>
       <a class="sn-item" data-go="sec"     onclick="navGo('sec')"><i class="fa-solid fa-grip-lines"></i><span>Portal Sections</span></a>
       <a class="sn-item" data-go="home"    onclick="navGo('home')"><i class="fa-solid fa-grip"></i><span>All Sections</span></a>
     </nav>
@@ -723,7 +767,12 @@
       <button class="pwq-btn" onclick="loadPwPayments()"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
       <span class="pwq-count" id="pwPayCount"></span>
     </div>
-    <div id="pwPayList">Loading...</div><div id="pwPayPanel" class="panel" style="display:none; background:#f9f9f9;"><h4 id="pwPayTitle" style="color:#44bd32;"></h4><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px; margin-bottom:15px;"><div style="display:flex; justify-content:space-between;"><h4 style="margin:0;">📝 Generate / Edit Quotation</h4><button class="btn" type="button" style="width:auto; padding:5px 10px; background:#00b894; margin:0;" onclick="pwMarkSent()">✔️ Mark as Sent</button></div><hr><p style="font-size:11px; color:#555;"><i>Note: Generating will overwrite any previously saved quotation for this task.</i></p><label>Select Quotation Rate</label><select id="pwQuotePart" onchange="pwCalcQuote()"></select><div class="grid" style="margin-top:10px;"><div><label>Base (₹)</label><input type="number" id="pwQBase" readonly></div><div><label>IGST (₹)</label><input type="number" id="pwQTax" readonly></div></div><label>Total (₹)</label><input type="number" id="pwQTotal" readonly style="font-weight:bold; color:red;"><button class="btn" type="button" style="background:#e1b12c; color:#000;" onclick="pwGenPrint()">💾 Save & Print PDF</button></div><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px;"><h4 style="margin-top:0;">✅ Close Payment</h4><form onsubmit="event.preventDefault(); submitPwPayment(this);"><input type="hidden" name="row" id="pwPayRow"><div class="grid"><div><label id="lblInvoice">Invoice No *</label><input type="text" name="docNo" id="pwPayDocNo" required></div><div><label>Tracking No *</label><input type="text" name="trackNo" id="pwPayTrackNo" required></div></div><button class="btn" style="background:#44bd32;" type="submit">Payment Done & Close</button></form></div></div><div id="pwMultiPanel" class="panel" style="display:none; background:#fffdf5; border-color:#e1b12c;"><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px; margin-bottom:15px;"><div style="display:flex; justify-content:space-between;"><h4 style="margin:0; color:#e1b12c;" id="pwMultiTitle">🧾 Master Quotation</h4><button class="btn" type="button" style="width:auto; padding:5px 10px; background:#00b894; margin:0;" onclick="pwMarkMultiSent()">✔️ Mark All Sent</button></div><hr><div id="pwMultiContainer"></div><hr><div class="grid"><div><label>Grand Base (₹)</label><input type="number" id="pwMBase" readonly></div><div><label>Grand IGST (₹)</label><input type="number" id="pwMTax" readonly></div></div><label>Grand Total (₹)</label><input type="number" id="pwMTotal" readonly style="font-weight:bold; color:red; font-size:16px;"><div style="display:flex; gap:10px;"><button class="btn" type="button" style="background:#e1b12c; color:#000;" onclick="pwGenMultiPrint()">💾 Print Master PDF</button><button class="btn btn-dark" type="button" onclick="document.getElementById('pwMultiPanel').style.display='none'">Cancel</button></div></div><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px;"><h4 style="margin-top:0;">✅ Master Close</h4><form onsubmit="event.preventDefault(); pwSubmitMultiPayment();"><div class="grid"><div><label>Master Invoice *</label><input type="text" id="pwMDoc" required></div><div><label>Master Tracking *</label><input type="text" id="pwMTrack" required></div></div><button class="btn" style="background:#44bd32;" type="submit">Close All Items</button></form></div></div></div>
+    <div class="pwq-pickbar" id="pwPickBar" style="display:none;">
+      <span id="pwPickCount"></span>
+      <button type="button" onclick="pwqQuoteSelected()"><i class="fa-solid fa-file-invoice"></i> Quote the ticked jobs</button>
+      <button type="button" class="ghost" onclick="pwqClearSel()">Clear</button>
+    </div>
+    <div id="pwPayList">Loading...</div><div id="pwPayPanel" class="panel" style="display:none; background:#f9f9f9;"><h4 id="pwPayTitle" style="color:#44bd32;"></h4><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px; margin-bottom:15px;"><div style="display:flex; justify-content:space-between;"><h4 style="margin:0;">📝 Generate / Edit Quotation</h4><button class="btn" type="button" style="width:auto; padding:5px 10px; background:#00b894; margin:0;" onclick="pwMarkSent()">✔️ Mark as Sent</button></div><hr><p style="font-size:11px; color:#555;"><i>Note: Generating will overwrite any previously saved quotation for this task.</i></p><label>Select Quotation Rate</label><select id="pwQuotePart" onchange="pwCalcQuote()"></select><div class="grid" style="margin-top:10px;"><div><label>Base (₹)</label><input type="number" id="pwQBase" readonly></div><div><label>IGST (₹)</label><input type="number" id="pwQTax" readonly></div></div><label>Total (₹)</label><input type="number" id="pwQTotal" readonly style="font-weight:bold; color:red;"><button class="btn" type="button" style="background:#e1b12c; color:#000;" onclick="pwGenPrint()">💾 Save & Print PDF</button></div><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px;"><h4 style="margin-top:0;">✅ Close Payment</h4><form onsubmit="event.preventDefault(); submitPwPayment(this);"><input type="hidden" name="row" id="pwPayRow"><div class="grid"><div><label id="lblInvoice">Invoice No *</label><input type="text" name="docNo" id="pwPayDocNo" required></div><div><label>Tracking No *</label><input type="text" name="trackNo" id="pwPayTrackNo" required></div></div><button class="btn" style="background:#44bd32;" type="submit">Payment Done & Close</button></form></div></div><div id="pwMultiPanel" class="panel" style="display:none; background:#fffdf5; border-color:#e1b12c;"><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px; margin-bottom:15px;"><div style="display:flex; justify-content:space-between;"><h4 style="margin:0; color:#e1b12c;" id="pwMultiTitle">🧾 Master Quotation</h4><button class="btn" type="button" style="width:auto; padding:5px 10px; background:#00b894; margin:0;" onclick="pwMarkMultiSent()">✔️ Mark All Sent</button></div><hr><div id="pwMultiContainer"></div><hr><div class="grid"><div><label>Grand Base (₹)</label><input type="number" id="pwMBase" readonly></div><div><label>Grand IGST (₹)</label><input type="number" id="pwMTax" readonly></div></div><label>Grand Total (₹)</label><input type="number" id="pwMTotal" readonly style="font-weight:bold; color:red; font-size:16px;"><div style="display:flex; gap:10px;"><button class="btn" type="button" style="background:#e1b12c; color:#000;" onclick="pwGenMultiPrint()">💾 Print Master PDF</button><button class="btn btn-dark" type="button" onclick="pwqDlgClose()">Cancel</button></div></div><div style="background:#fff; padding:15px; border:1px solid #ccc; border-radius:4px;"><h4 style="margin-top:0;">✅ Master Close</h4><form onsubmit="event.preventDefault(); pwSubmitMultiPayment();"><div class="grid"><div><label>Master Invoice *</label><input type="text" id="pwMDoc" required></div><div><label>Master Tracking *</label><input type="text" id="pwMTrack" required></div></div><button class="btn" style="background:#44bd32;" type="submit">Close All Items</button></form></div></div></div>
   <div id="pw-reports" class="content pw-content">
     <div class="grid">
         <div><label>From Date</label><input type="date" id="pwRFrom"></div>
@@ -1044,6 +1093,47 @@
 </div>
 
 <!-- ======= DATABASE CREATION CONTROLS ======= -->
+<!-- ================= EXPO LEADS ================= -->
+<div id="expoPortal" style="display:none;" class="container">
+  <h2 style="margin:0 0 4px;"><i class="fa-solid fa-id-card" style="color:var(--brand);"></i> Expo Leads</h2>
+  <p style="margin:0 0 16px; font-size:13px; color:#7f8fa6;">
+    Jo leads stall team ne customer portal se capture ki hain. Yahin se WhatsApp bhejiye aur Excel nikaliye.
+  </p>
+
+  <div class="pwq-bar">
+    <div class="pwq-search"><i class="fa-solid fa-magnifying-glass pwq-ico"></i>
+      <input type="text" id="exSearch" autocomplete="off"
+        placeholder="Search name, company, mobile number, staff or lead no&hellip;"
+        onkeyup="exRender()"></div>
+    <select id="exFilter" onchange="exRender()">
+      <option value="all">Everyone</option>
+      <option value="pending">Not thanked yet</option>
+      <option value="sent">Already thanked</option>
+    </select>
+    <select id="exStaffF" onchange="exRender()"><option value="all">All staff</option></select>
+    <button class="pwq-btn" onclick="exLoad(true)"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+    <button class="pwq-btn" onclick="exExcel()"><i class="fa-solid fa-file-excel"></i> Excel</button>
+    <span class="pwq-count" id="exCount"></span>
+  </div>
+
+  <div class="pw-tiles" id="exTiles"></div>
+  <div id="exList">Loading&hellip;</div>
+
+  <div class="panel" style="margin-top:22px;">
+    <h4 style="margin:0 0 6px; color:var(--brand);">Staff password</h4>
+    <p style="margin:0 0 10px; font-size:12.5px; color:#7f8fa6;">
+      Ye password stall team customer portal ke &ldquo;Expo Lead Capture&rdquo; par daalegi.
+      Default <b>1001</b> hai. Section ko on/off <b>Portal Sections</b> se kijiye.
+    </p>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+      <input type="text" id="exPinNew" inputmode="numeric" maxlength="8" placeholder="4-8 digits"
+             style="width:150px; margin:0;">
+      <button class="btn" style="width:auto; margin:0; padding:10px 18px;" onclick="exSavePin()">Save password</button>
+      <span id="exPinNow" style="font-size:12.5px; color:#7f8fa6;"></span>
+    </div>
+  </div>
+</div>
+
 <div id="secPortal" style="display:none;" class="container">
   <h2 style="margin:0 0 4px;"><i class="fa-solid fa-grip-lines" style="color:#3b5bdb;"></i> Portal Sections</h2>
   <div style="font-size:12px; color:#636e72; margin-bottom:14px;">
@@ -1158,7 +1248,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbw1U2HWXv0x4iUWS1kQ1NGToXTZcFJ5wk0SKxWViRjBoNvFkeoN8L3NF8PAh_mnCb9g/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbyE3PABK-znnSU5I2fvGNS2bztm5T4EmSJ7ESblaDLAeJweSBSLDXJ5ZkFwfCU1OSwv/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1422,7 +1512,7 @@
          CONSOLE" chooser stayed on the page and showed up underneath
          whichever portal had just been opened. */
       ['landingScreen','sectionScreen','dashPortal','pwPortal','ctPortal','wcrPortal',
-       'qualityPortal','dbPortal','secPortal']
+       'qualityPortal','dbPortal','secPortal','expoPortal']
         .forEach(id => { const el = document.getElementById(id); if(el) el.style.display = 'none'; });
       if(portal === 'home') { document.getElementById('landingScreen').style.display = 'flex'; }
       else {
@@ -1434,6 +1524,7 @@
       if(portal === 'quality' && typeof qRenderMasters === 'function') { try { qInit(); } catch(e) {} }
       if(portal === 'db') { try { loadSettings(); } catch(e) {} }
       if(portal === 'sec') { try { loadSections(); } catch(e) {} }
+      if(portal === 'expo') { try { exLoad(false); exShowPin(); } catch(e) {} }
       document.querySelectorAll('.sn-item').forEach(a =>
           a.classList.toggle('active', a.getAttribute('data-go') === portal));
       window.scrollTo(0, 0);
@@ -1458,7 +1549,7 @@
          document.getElementById('dashLoader').innerText = "Error loading data.";
      });
   }
-  function showPwTab(id, el) { document.querySelectorAll('.pw-content').forEach(c=>c.classList.remove('active')); document.querySelectorAll('.pw-tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); el.classList.add('active'); document.getElementById('pwRepairPanel').style.display='none'; document.getElementById('pwPayPanel').style.display='none'; document.getElementById('pwMultiPanel').style.display='none'; }
+  function showPwTab(id, el) { document.querySelectorAll('.pw-content').forEach(c=>c.classList.remove('active')); document.querySelectorAll('.pw-tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); el.classList.add('active'); pwqDlgClose(); }
   function showCtTab(id, el) { document.querySelectorAll('.ct-content').forEach(c=>c.classList.remove('active')); document.querySelectorAll('.ct-tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); el.classList.add('active'); document.getElementById('ctUpdatePanel').style.display='none'; }
   function showWcrTab(id, el) { document.querySelectorAll('.wcr-content').forEach(c=>c.classList.remove('active')); document.querySelectorAll('.wcr-tab').forEach(t=>t.classList.remove('active')); document.getElementById(id).classList.add('active'); el.classList.add('active'); document.getElementById('wcrUpdatePanel').style.display='none'; document.getElementById('wcrApprovePanel').style.display='none'; }
   function toggleGroup(id) { var el=document.getElementById(id); el.style.display=(el.style.display==='none'||el.style.display==='')?'block':'none'; }
@@ -1556,6 +1647,193 @@
       });
   }
 
+  /* ===================== Expo leads (coordinator view) ===================
+     The stall team captures on their phones; this is where the coordinator
+     works the list. Same card language as the repair queues, plus the two
+     things this screen is actually for: a one-tap WhatsApp thank-you and an
+     Excel export. */
+
+  var EX = { leads: [], timer: null };
+  var EX_WA_TEXT = 'Hello [Name], thank you for visiting WeP at the expo! ' +
+                   'It was great connecting with you about [Models]. ' +
+                   'Reply here any time for brochures, pricing or a demo.';
+
+  function exClean(v) { var d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+
+  function exWaLink(l) {
+      return 'https://wa.me/91' + exClean(l.phone) + '?text=' +
+             encodeURIComponent(EX_WA_TEXT.replace('[Name]', l.name || 'there')
+                                          .replace('[Models]', l.interested || 'our products'));
+  }
+
+  function exLoad(say) {
+      var host = document.getElementById('exList');
+      if(host && !EX.leads.length) host.innerHTML = '<div class="pwq-empty">Fetching leads&hellip;</div>';
+      apiCall('expo_list').then(function(d) {
+          EX.leads = (d && d.leads) || [];
+          exFillStaff();
+          exRender();
+          if(say) toastMini('Up to date');
+          clearInterval(EX.timer);
+          /* a live stall wants this to move on its own */
+          EX.timer = setInterval(function() {
+              if(document.getElementById('expoPortal').style.display === 'none') return clearInterval(EX.timer);
+              apiCall('expo_list').then(function(r) { EX.leads = (r && r.leads) || []; exRender(); }).catch(function(){});
+          }, 30000);
+      }).catch(function(e) {
+          if(host) host.innerHTML = '<div class="pwq-empty" style="color:#d63031;">Could not load the leads. ' +
+              'If this is the first time, deploy the latest Code.gs.</div>';
+      });
+  }
+
+  function exFillStaff() {
+      var sel = document.getElementById('exStaffF');
+      if(!sel) return;
+      var have = sel.value;
+      var names = Array.from(new Set(EX.leads.map(function(l) { return l.staff; }).filter(Boolean))).sort();
+      sel.innerHTML = '<option value="all">All staff</option>' +
+          names.map(function(n) { return '<option value="' + pwEsc(n) + '">' + pwEsc(n) + '</option>'; }).join('');
+      if(have && names.indexOf(have) > -1) sel.value = have;
+  }
+
+  function exView() {
+      var q = (document.getElementById('exSearch').value || '').toLowerCase().trim();
+      var qn = q.replace(/[^0-9a-z]/g, '');
+      var f = document.getElementById('exFilter').value;
+      var st = document.getElementById('exStaffF').value;
+      return EX.leads.filter(function(l) {
+          if(f === 'sent' && l.waStatus !== 'Sent') return false;
+          if(f === 'pending' && l.waStatus === 'Sent') return false;
+          if(st !== 'all' && l.staff !== st) return false;
+          if(!q) return true;
+          var blob = [l.name, l.company, l.phone, l.staff, l.interested, l.leadNo, l.email, l.notes]
+                     .filter(Boolean).join(' ').toLowerCase();
+          return blob.indexOf(q) > -1 || (qn && blob.replace(/[^0-9a-z]/g, '').indexOf(qn) > -1);
+      });
+  }
+
+  function exRender() {
+      var list = exView(), host = document.getElementById('exList');
+      if(!host) return;
+
+      var sent = EX.leads.filter(function(l) { return l.waStatus === 'Sent'; }).length;
+      var today = new Date().toISOString().slice(0, 10);
+      pwTiles('exTiles', [
+          { label: 'Leads', value: EX.leads.length, color: '#0984e3' },
+          { label: 'Today', value: EX.leads.filter(function(l) { return l.day === today; }).length, color: '#e8117f' },
+          { label: 'Thanked', value: sent, color: '#00b894' },
+          { label: 'Still to thank', value: EX.leads.length - sent,
+            color: (EX.leads.length - sent) ? '#e67e22' : '#95a5a6' }
+      ]);
+      var cnt = document.getElementById('exCount');
+      if(cnt) cnt.innerText = EX.leads.length
+          ? (list.length === EX.leads.length ? EX.leads.length + ' leads' : list.length + ' of ' + EX.leads.length)
+          : '';
+
+      if(!EX.leads.length) {
+          host.innerHTML = '<div class="pwq-empty">No leads yet. They appear here the moment the ' +
+              'stall team saves one.</div>';
+          return;
+      }
+      if(!list.length) { host.innerHTML = '<div class="pwq-empty">Nothing matches that.</div>'; return; }
+
+      host.innerHTML = '<div class="pwq-grid">' + list.map(function(l) {
+          var isSent = l.waStatus === 'Sent';
+          var p = exClean(l.phone);
+          return '<div class="pwq-card" style="cursor:default;">' +
+            '<div class="pwq-top"><span class="pwq-id">' + pwEsc(l.leadNo) + '</span>' +
+              '<span class="pwq-tag ' + (isSent ? 'green' : 'amber') + '">' +
+              (isSent ? 'Thanked' : 'Not sent') + '</span></div>' +
+            '<div class="pwq-name" style="cursor:default;">' + (pwEsc(l.name) || '(no name)') + '</div>' +
+            (l.interested ? '<div class="pwq-tags">' + l.interested.split(/,\s*/).filter(Boolean)
+                .map(function(m) { return '<span class="pwq-tag blue">' + pwEsc(m) + '</span>'; }).join('') +
+                '</div>' : '') +
+            '<div class="pwq-line">' + (pwEsc(l.company) || '&mdash;') + '<br>' +
+              (p ? '<a href="tel:' + pwEsc(p) + '" style="color:#0984e3; text-decoration:none;">' + pwEsc(p) + '</a>' : 'no number') +
+              (l.email ? ' &middot; ' + pwEsc(l.email) : '') +
+              (l.notes ? '<br>' + pwEsc(l.notes) : '') + '</div>' +
+            '<div class="pwq-line" style="color:#9aa7b8; margin-top:4px;">' +
+              (pwEsc(l.staff) || '&mdash;') + ' &middot; ' + pwEsc(l.when) +
+              (l.photo ? ' &middot; <a href="' + pwEsc(l.photo) + '" target="_blank" rel="noopener" ' +
+                 'style="color:#0984e3;">card</a>' : '') + '</div>' +
+            '<div class="pwq-foot" style="gap:7px;">' +
+              (p ? '<a href="' + exWaLink(l) + '" target="_blank" rel="noopener" ' +
+                   'onclick="exMark(\'' + pwEsc(l.leadNo) + '\', true)" ' +
+                   'style="flex:1; text-align:center; background:#25D366; color:#fff; border-radius:9px; ' +
+                   'padding:9px; font-size:12.5px; font-weight:700; text-decoration:none;">' +
+                   '<i class="fa-brands fa-whatsapp"></i> WhatsApp</a>' : '') +
+              '<button onclick="exMark(\'' + pwEsc(l.leadNo) + '\', ' + (!isSent) + ')" ' +
+                'style="border:1px solid #dcdde1; background:#fff; color:#2d3f57; border-radius:9px; ' +
+                'padding:9px 11px; font-size:12px; cursor:pointer; font-family:inherit;">' +
+                (isSent ? 'Undo' : 'Mark sent') + '</button>' +
+            '</div></div>';
+      }).join('') + '</div>';
+  }
+
+  function exMark(leadNo, sent) {
+      var l = EX.leads.filter(function(x) { return x.leadNo === leadNo; })[0];
+      if(l) l.waStatus = sent ? 'Sent' : 'Not sent';
+      exRender();
+      apiCall('expo_wa', { leadNo: leadNo, sent: sent }).catch(function() {
+          toastMini('Could not update the sheet');
+      });
+  }
+
+  /* SpreadsheetML, written by hand: Excel opens it and it needs no library. */
+  function exExcel() {
+      var list = exView();
+      if(!list.length) return Swal.fire('Nothing to export', 'No leads match the current filters.', 'info');
+      var cols = ['Lead No','When','Name','Phone','Company','Email','Interested In','Notes',
+                  'Captured By','WhatsApp','Card Photo'];
+      var cell = function(v) { return '<Cell><Data ss:Type="String">' + pwEsc(v == null ? '' : v) + '</Data></Cell>'; };
+      var xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
+          'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Expo Leads"><Table>' +
+          '<Row>' + cols.map(cell).join('') + '</Row>' +
+          list.map(function(l) {
+              return '<Row>' + [l.leadNo, l.when, l.name, l.phone, l.company, l.email, l.interested,
+                                l.notes, l.staff, l.waStatus, l.photo].map(cell).join('') + '</Row>';
+          }).join('') + '</Table></Worksheet></Workbook>';
+      var blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'expo-leads-' + new Date().toISOString().slice(0, 10) + '.xls';
+      a.click();
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function exShowPin() {
+      apiCall('expo_getPin').then(function(r) {
+          var el = document.getElementById('exPinNow');
+          if(el) el.innerText = 'Abhi: ' + ((r && r.pin) || '1001');
+      }).catch(function() {});
+  }
+  function exSavePin() {
+      var v = (document.getElementById('exPinNew').value || '').trim();
+      if(!/^[0-9]{4,8}$/.test(v)) return Swal.fire('Check it', 'Password 4 se 8 digit ka hona chahiye.', 'warning');
+      apiCall('expo_setPin', { pin: v }).then(function(m) {
+          Swal.fire('Saved', m, 'success');
+          document.getElementById('exPinNew').value = '';
+          exShowPin();
+      }).catch(function(e) { Swal.fire('Error', e.message, 'error'); });
+  }
+
+  /* a toast that does not steal focus like a dialog would */
+  function toastMini(msg) {
+      var t = document.getElementById('exToast');
+      if(!t) {
+          t = document.createElement('div');
+          t.id = 'exToast';
+          t.style.cssText = 'position:fixed; left:50%; bottom:26px; transform:translate(-50%,20px);' +
+            'background:#17213a; color:#fff; padding:11px 18px; border-radius:11px; font-size:13.5px;' +
+            'font-weight:600; z-index:9400; opacity:0; transition:.2s; pointer-events:none;';
+          document.body.appendChild(t);
+      }
+      t.innerText = msg;
+      t.style.opacity = '1'; t.style.transform = 'translate(-50%,0)';
+      clearTimeout(t._t);
+      t._t = setTimeout(function() { t.style.opacity = '0'; t.style.transform = 'translate(-50%,20px)'; }, 2400);
+  }
+
   /* ===================== the repair / payment queues =====================
      One renderer for both queues. Each part is a small card; the customers
      run along the top as chips; clicking any name opens a drawer with every
@@ -1595,6 +1873,21 @@
   function pwqAgeClass(h) { return h >= 72 ? 'red' : (h >= 24 ? 'amber' : ''); }
 
   /* chips + cards into one container */
+  /* The queue is drawn in two levels: a section per part family (PCB on its
+     own, because that is the enquiry people ask about separately), and
+     inside each section a band per customer. One dealer with twenty boards
+     used to print its own name twenty times, which is what made the screen
+     unreadable; now the name is said once and its parts sit under it. */
+  function pwqSections(key, list) {
+      if(key !== 'rep') return [{ title: '', items: list }];
+      var pcb = list.filter(function(x) { return /pcb/i.test(x.partType || ''); });
+      var rest = list.filter(function(x) { return !/pcb/i.test(x.partType || ''); });
+      var out = [];
+      if(pcb.length)  out.push({ title: 'PCB enquiries', icon: 'fa-microchip', items: pcb });
+      if(rest.length) out.push({ title: 'Other parts',   icon: 'fa-box-open',  items: rest });
+      return out.length ? out : [{ title: '', items: list }];
+  }
+
   function pwqRender(key, cfg) {
       var list = pwqView(key), st = PWQ[key];
       var host = document.getElementById(cfg.listId);
@@ -1617,21 +1910,59 @@
       list.forEach(function(x) { (g[x.customer] = g[x.customer] || []).push(x); });
       var names = Object.keys(g).sort(function(a, b) { return g[b].length - g[a].length; });
 
-      var chips = '<div class="pwq-chips">' + names.map(function(c) {
+      var chips = names.length > 1 ? '<div class="pwq-chips">' + names.map(function(c) {
           var oldest = Math.max.apply(null, g[c].map(pwHrs));
           return '<div class="pwq-chip' + (oldest >= 72 ? ' hot' : '') + '" onclick="pwqDrawer(\'' +
                  key + '\',\'' + safeB64(c) + '\')" title="' + pwEsc(c) + '">' +
                  '<span class="av">' + pwInitials(c) + '</span>' +
                  '<span class="nm">' + pwEsc(c) + '</span>' +
                  '<span class="ct">' + g[c].length + '</span></div>';
-      }).join('') + '</div>';
+      }).join('') + '</div>' : '';
 
-      var cards = '<div class="pwq-grid">' + list.map(function(x) {
-          return pwqCard(key, x, cfg);
-      }).join('') + '</div>';
+      var html = pwqSections(key, list).map(function(sec) {
+          var byCust = {};
+          sec.items.forEach(function(x) { (byCust[x.customer] = byCust[x.customer] || []).push(x); });
+          var order = Object.keys(byCust).sort(function(a, b) {
+              var d = byCust[b].length - byCust[a].length;
+              return d || pwHrs(byCust[a][0]) - pwHrs(byCust[b][0]);
+          });
+          /* A band only earns its frame when a customer has more than one
+             part here; otherwise it is a box around a single card and the
+             page gets longer, not clearer. Those go into one shared grid at
+             the end of the section, where the card carries the name. */
+          var singles = order.filter(function(c) { return byCust[c].length < 2; });
+          var bands = order.filter(function(c) { return byCust[c].length > 1; }).map(function(c) {
+              var items = byCust[c];
+              var oldest = Math.max.apply(null, items.map(pwHrs));
+              return '<div class="pwq-band">' +
+                '<div class="pwq-bandhead" onclick="pwqDrawer(\'' + key + '\',\'' + safeB64(c) + '\')">' +
+                  '<span class="av">' + pwInitials(c) + '</span>' +
+                  '<span class="nm">' + pwEsc(c) + '</span>' +
+                  '<span class="ct">' + items.length + ' ' + (items.length > 1 ? 'parts' : 'part') + '</span>' +
+                  (oldest >= 72 ? '<span class="ct hot">oldest ' + pwEsc(pwAge(items[items.length - 1])) + '</span>' : '') +
+                  '<span class="go">All of their parts <i class="fa-solid fa-arrow-right"></i></span>' +
+                '</div>' +
+                '<div class="pwq-grid">' + items.map(function(x) {
+                    return pwqCard(key, x, cfg, true);
+                }).join('') + '</div></div>';
+          }).join('');
 
-      host.innerHTML = chips + cards;
+          var loose = singles.length
+            ? (bands ? '<div class="pwq-loose">One part each</div>' : '') +
+              '<div class="pwq-grid">' + singles.map(function(c) {
+                  return pwqCard(key, byCust[c][0], cfg, false);
+              }).join('') + '</div>'
+            : '';
+
+          return sec.title
+            ? '<div class="pwq-sec"><i class="fa-solid ' + sec.icon + '"></i> ' + sec.title +
+              '<span>' + sec.items.length + '</span></div>' + bands + loose
+            : bands + loose;
+      }).join('');
+
+      host.innerHTML = chips + html;
       pwqCount(cfg, list.length, st.list.length);
+      if(key === 'pay') pwqSyncSel();
   }
 
   function pwqCount(cfg, shown, total) {
@@ -1641,14 +1972,20 @@
                      : shown + ' of ' + total + ' ' + cfg.noun) : '';
   }
 
-  function pwqCard(key, x, cfg) {
+  function pwqCard(key, x, cfg, inBand) {
       var h = pwHrs(x), cls = h >= 72 ? ' aged' : (h >= 24 ? ' warm' : '');
       var extra = cfg.tags ? cfg.tags(x) : '';
-      return '<div class="pwq-card' + cls + '" onclick="' + cfg.open(x) + '">' +
+      /* On the quotation tab each card can be ticked; the ticked set is what
+         a master quotation is built from. */
+      var pick = (key === 'pay')
+        ? '<label class="pwq-pick" onclick="event.stopPropagation();">' +
+          '<input type="checkbox" data-row="' + x.row + '" onchange="pwqPick(' + x.row + ', this.checked)">' +
+          '</label>' : '';
+      return '<div class="pwq-card' + cls + '" data-row="' + x.row + '" onclick="' + cfg.open(x) + '">' + pick +
         '<div class="pwq-top"><span class="pwq-id">' + (pwEsc(x.taskId) || '(no task no)') + '</span>' +
           '<span class="pwq-age ' + pwqAgeClass(h) + '">' + pwEsc(pwAge(x)) + '</span></div>' +
-        '<div class="pwq-name" onclick="event.stopPropagation(); pwqDrawer(\'' + key + '\',\'' +
-          safeB64(x.customer) + '\')">' + pwEsc(x.customer) + '</div>' +
+        (inBand ? '' : '<div class="pwq-name" onclick="event.stopPropagation(); pwqDrawer(\'' + key + '\',\'' +
+          safeB64(x.customer) + '\')">' + pwEsc(x.customer) + '</div>') +
         '<div class="pwq-tags"><span class="pwq-tag blue">' + pwEsc(x.partType || 'Part') + '</span>' +
           '<span class="pwq-tag">' + pwEsc(x.model || '&mdash;') + '</span>' + extra + '</div>' +
         '<div class="pwq-line"><b>SN</b> ' + (pwEsc(x.serial) || '&mdash;') +
@@ -1766,6 +2103,97 @@
       }
   };
 
+  /* ---- the three work panels open as dialogs ----------------------------
+     They used to unfold at the bottom of a long queue, so after clicking a
+     card you had to scroll past everything to reach the form, and it was
+     never obvious which job you were typing against. Same panels, same
+     forms - they are just moved into a dialog while in use and put back
+     where they came from on close, so nothing else has to change. */
+  function pwqDlg(id, title) {
+      var back = document.getElementById('pwqDlgBack');
+      if(!back) {
+          back = document.createElement('div');
+          back.id = 'pwqDlgBack'; back.className = 'pwq-dlgback';
+          back.onclick = function(e) { if(e.target === back) pwqDlgClose(); };
+          back.innerHTML = '<div class="pwq-dlg" id="pwqDlg">' +
+              '<div class="pwq-dlghead"><h4 id="pwqDlgTitle"></h4>' +
+              '<button type="button" onclick="pwqDlgClose()">&times;</button></div>' +
+              '<div class="pwq-dlgbody" id="pwqDlgBody"></div></div>';
+          document.body.appendChild(back);
+      }
+      pwqDlgClose();
+      var el = document.getElementById(id);
+      if(!el) return;
+      if(!el.dataset.home) {
+          el.dataset.home = id + '-home';
+          var mark = document.createElement('span');
+          mark.id = el.dataset.home; mark.style.display = 'none';
+          el.parentNode.insertBefore(mark, el);
+      }
+      document.getElementById('pwqDlgTitle').innerText = title || '';
+      document.getElementById('pwqDlgBody').appendChild(el);
+      el.style.display = 'block';
+      back.classList.add('on');
+      document.body.style.overflow = 'hidden';
+  }
+  function pwqDlgClose() {
+      var body = document.getElementById('pwqDlgBody');
+      var back = document.getElementById('pwqDlgBack');
+      if(body) Array.from(body.children).forEach(function(el) {
+          el.style.display = 'none';
+          var mark = el.dataset.home && document.getElementById(el.dataset.home);
+          if(mark) mark.parentNode.insertBefore(el, mark);
+      });
+      if(back) back.classList.remove('on');
+      document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', function(e) { if(e.key === 'Escape') pwqDlgClose(); });
+
+  /* ---- ticking jobs for one quotation ---- */
+  PWQ.pay.sel = {};
+  function pwqPick(row, on) {
+      if(on) PWQ.pay.sel[row] = true; else delete PWQ.pay.sel[row];
+      pwqSyncSel();
+  }
+  function pwqSelected() {
+      return PWQ.pay.list.filter(function(x) { return PWQ.pay.sel[x.row]; });
+  }
+  function pwqSyncSel() {
+      /* drop ticks for rows that have left the list, then repaint the button */
+      var live = {};
+      PWQ.pay.list.forEach(function(x) { if(PWQ.pay.sel[x.row]) live[x.row] = true; });
+      PWQ.pay.sel = live;
+      document.querySelectorAll('#pwPayList .pwq-pick input').forEach(function(b) {
+          b.checked = !!PWQ.pay.sel[b.dataset.row];
+          b.closest('.pwq-card').classList.toggle('picked', b.checked);
+      });
+      var n = Object.keys(PWQ.pay.sel).length;
+      var bar = document.getElementById('pwPickBar');
+      if(bar) {
+          bar.style.display = n ? 'flex' : 'none';
+          var lbl = document.getElementById('pwPickCount');
+          if(lbl) lbl.innerText = n + (n === 1 ? ' job ticked' : ' jobs ticked');
+      }
+  }
+  function pwqClearSel() { PWQ.pay.sel = {}; pwqSyncSel(); }
+
+  /* One quotation for whatever is ticked. Everything on it has to belong to
+     the same customer - a quotation addressed to two different people is not
+     a thing - so that is checked before the panel opens. */
+  function pwqQuoteSelected() {
+      var items = pwqSelected();
+      if(!items.length) return;
+      var names = Array.from(new Set(items.map(function(x) { return x.customer; })));
+      if(names.length > 1) {
+          return Swal.fire('One customer at a time',
+              'These ticks cover ' + names.length + ' different customers (' +
+              names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') +
+              '). Tick jobs for one customer, then quote.', 'warning');
+      }
+      if(items.length === 1) return openPwPay(btoa(unescape(encodeURIComponent(JSON.stringify(items[0])))));
+      openPwMulti(safeB64(names[0]), btoa(unescape(encodeURIComponent(JSON.stringify(items)))));
+  }
+
   function pwqSearch(key, v) { PWQ[key].q = v; pwqRender(key, PWQ_CFG[key]); }
   function pwqSort(key, v)   { PWQ[key].sort = v; pwqRender(key, PWQ_CFG[key]); }
 
@@ -1804,7 +2232,7 @@
   /* Clear the whole panel on every open — leftovers from the previously
      opened part used to get saved against the new one. */
   function openPwRepair(r,s,c,id){
-      document.getElementById('pwRepairPanel').style.display='block';
+      pwqDlg('pwRepairPanel', 'Update repair \u2014 ' + safeDec(c) + ' (' + id + ')');
       document.getElementById('pwRepTitle').innerText=safeDec(c)+' ('+id+')';
       document.getElementById('pwRepairForm').reset();
       document.getElementById('pwRepRow').value=r;
@@ -1813,7 +2241,6 @@
       document.getElementById('pwRepStatus').value='Done';
       document.getElementById('pwRepReason').value='';
       pwToggleReason();
-      window.scrollTo(0, document.body.scrollHeight);
   }
 
   function submitPwRepair(f){
@@ -1824,7 +2251,7 @@
       Swal.fire({title:'Processing...', allowOutsideClick:false, didOpen:()=>Swal.showLoading()});
       apiCall('updateRepairStatus', {form: obj}).then(r=>{
           Swal.fire('Updated',r,'success');
-          document.getElementById('pwRepairPanel').style.display='none';
+          pwqDlgClose();
           document.getElementById('pwRepairForm').reset();
           pwToggleReason();
           loadPwRepairs(); loadDropdowns();
@@ -1903,7 +2330,7 @@
   }
 
   function openPwPay(sd) { 
-    let d=JSON.parse(safeDec(sd)); document.getElementById('pwPayPanel').style.display='block'; document.getElementById('pwMultiPanel').style.display='none';
+    let d=JSON.parse(safeDec(sd)); pwqDlg('pwPayPanel', 'Quotation / payment \u2014 ' + d.customer + ' (' + d.taskId + ')');
     document.getElementById('pwPayTitle').innerText=d.customer+' ('+d.taskId+')'; document.getElementById('pwPayRow').value=d.row; pwQuoteData={row:d.row, customer:d.customer, contact:d.contact, model:d.model, receivedPart:d.partType, serial:d.serial, salesperson:d.person, partFailure:d.partFailure, taskId:d.taskId, status:d.status, reason:d.reason, otherParts:d.otherParts||""};
     if(d.status === "Not Repairable") { 
         document.getElementById('pwQuotePart').style.display = 'none'; document.getElementById('pwQBase').value="0.00"; document.getElementById('pwQTax').value="0.00"; document.getElementById('pwQTotal').value="0.00"; pwQuoteData.partName = "Not Repairable"; pwQuoteData.basePrice = "0.00"; pwQuoteData.igst = "0.00"; pwQuoteData.total = "0.00"; pwQuoteData.fullDescription = d.model + " - Not Repairable (Remark: " + d.reason + ")";
@@ -1942,7 +2369,7 @@
     }).catch(e=>{Swal.fire('Error',e.message,'error')});
   }
   function viewStoredQuote(encodedJson) { let qData = JSON.parse(safeDec(encodedJson)); let isMulti = qData.items ? true : false; let win = window.open('','_blank'); win.document.write(generatePdfHtml(qData, isMulti)); win.document.close(); }
-  function openPwMulti(c, sd) { document.getElementById('pwPayPanel').style.display='none'; document.getElementById('pwMultiPanel').style.display='block'; document.getElementById('pwMultiTitle').innerText="🧾 Master Quotation: "+safeDec(c); pwMultiItems=JSON.parse(safeDec(sd)); let h=''; pwMultiItems.forEach((x,i)=>{ if(x.status === "Not Repairable") { h+=`<div style="border:1px solid #eee;padding:10px;margin-bottom:5px;background:#fffdf5;"><b style="color:#d63031">${x.taskId} (Not Repairable)</b> - ${x.model}<br><small>Remark: ${x.reason}</small><input type="hidden" class="mq-s" data-i="${i}" value="NR"></div>`; } else { h+=`<div style="border:1px solid #eee;padding:10px;margin-bottom:5px;background:#fff;"><b>${x.taskId}</b> - ${x.model}<select class="mq-s" data-i="${i}" onchange="pwCalcMulti()" style="margin-top:5px;"><option value="">-- Select Rate --</option>`; pwPartsCat.forEach((p,j)=>{h+=`<option value="${j}">${p.name} - ₹${p.price}</option>`;}); h+='</select></div>'; } }); document.getElementById('pwMultiContainer').innerHTML=h; document.getElementById('pwMBase').value=''; document.getElementById('pwMTax').value=''; document.getElementById('pwMTotal').value=''; document.getElementById('pwMDoc').value=''; document.getElementById('pwMTrack').value=''; pwCalcMulti(); window.scrollTo(0, document.body.scrollHeight); }
+  function openPwMulti(c, sd) { pwqDlg('pwMultiPanel', 'Master quotation \u2014 ' + safeDec(c)); document.getElementById('pwMultiTitle').innerText="🧾 Master Quotation: "+safeDec(c); pwMultiItems=JSON.parse(safeDec(sd)); let h=''; pwMultiItems.forEach((x,i)=>{ if(x.status === "Not Repairable") { h+=`<div style="border:1px solid #eee;padding:10px;margin-bottom:5px;background:#fffdf5;"><b style="color:#d63031">${x.taskId} (Not Repairable)</b> - ${x.model}<br><small>Remark: ${x.reason}</small><input type="hidden" class="mq-s" data-i="${i}" value="NR"></div>`; } else { h+=`<div style="border:1px solid #eee;padding:10px;margin-bottom:5px;background:#fff;"><b>${x.taskId}</b> - ${x.model}<select class="mq-s" data-i="${i}" onchange="pwCalcMulti()" style="margin-top:5px;"><option value="">-- Select Rate --</option>`; pwPartsCat.forEach((p,j)=>{h+=`<option value="${j}">${p.name} - ₹${p.price}</option>`;}); h+='</select></div>'; } }); document.getElementById('pwMultiContainer').innerHTML=h; document.getElementById('pwMBase').value=''; document.getElementById('pwMTax').value=''; document.getElementById('pwMTotal').value=''; document.getElementById('pwMDoc').value=''; document.getElementById('pwMTrack').value=''; pwCalcMulti(); }
   function pwCalcMulti() { let sels=document.querySelectorAll('.mq-s'); let gb=0, gt=0, gtot=0; sels.forEach((s,i)=>{ if(s.value==="NR") { pwMultiItems[i].partName="Not Repairable"; pwMultiItems[i].basePrice="0.00"; pwMultiItems[i].igst="0.00"; pwMultiItems[i].total="0.00"; pwMultiItems[i].fullDescription=pwMultiItems[i].model+" - Not Repairable (Remark: "+(pwMultiItems[i].reason||"")+")"; return; } if(s.value==="") return; let p=pwPartsCat[s.value]; let b=parseFloat(p.price); let t=b*0.18; let tot=b+t; gb+=b; gt+=t; gtot+=tot; pwMultiItems[i].partName=p.name; pwMultiItems[i].basePrice=b.toFixed(2); pwMultiItems[i].igst=t.toFixed(2); pwMultiItems[i].total=tot.toFixed(2); pwMultiItems[i].fullDescription=pwMultiItems[i].model+' - '+p.name; pwMultiItems[i].hsnDesc=p.hsnDesc||""; pwMultiItems[i].hsnNum=p.hsnNum||"84439959"; }); document.getElementById('pwMBase').value=gb.toFixed(2); document.getElementById('pwMTax').value=gt.toFixed(2); document.getElementById('pwMTotal').value=gtot.toFixed(2); }
   function pwGenMultiPrint() { 
     let s=document.querySelectorAll('.mq-s'); 
@@ -1953,13 +2380,13 @@
       Swal.close(); let win=window.open('','_blank'); 
       let masterObj = { quoteNo: r.quoteNo, quoteDate: r.date, customer: pwMultiItems[0].customer || pwMultiItems[0].person || "-", contact: pwMultiItems[0].contact || "N/A", salesperson: "Admin", basePrice: bPrice, igst: iPrice, total: tPrice, items: pwMultiItems };
       win.document.write(generatePdfHtml(masterObj, true)); win.document.close(); 
-      document.getElementById('pwMultiPanel').style.display='none'; loadPwPayments(); 
+      pwqDlgClose(); loadPwPayments(); 
     }).catch(e=>{Swal.fire('Error',e.message,'error')});
   }
   function pwMarkSent() { if(!pwQuoteData.row) return Swal.fire('Select a Task', 'Open a task from the list first.', 'warning'); apiCall('markQuoteSent', {row: pwQuoteData.row}).then(r=>{Swal.fire('Success',r,'success'); loadPwPayments();}).catch(e=>{Swal.fire('Error',e.message,'error')}); }
   function pwMarkMultiSent() { if(!pwMultiItems.length) return Swal.fire('No Items', 'Open a Master Quote first.', 'warning'); apiCall('markMultiQuoteSent', {itemsArray: pwMultiItems}).then(r=>{Swal.fire('Success',r,'success'); loadPwPayments();}).catch(e=>{}); }
-  function submitPwPayment(f) { Swal.fire({title:'Processing...',didOpen:()=>Swal.showLoading()}); apiCall('closePayment', {form: formToObj(f)}).then(r=>{Swal.fire('Closed!',r,'success'); document.getElementById('pwPayPanel').style.display='none'; loadPwPayments();}).catch(e=>{Swal.fire('Error',e.message,'error')}); }
-  function pwSubmitMultiPayment() { let doc=document.getElementById('pwMDoc').value, trk=document.getElementById('pwMTrack').value; if(!doc||!trk) return; Swal.fire({title:'Processing...',didOpen:()=>Swal.showLoading()}); apiCall('closeMultiPayment', {itemsArray: pwMultiItems, docNo: doc, trackNo: trk}).then(r=>{Swal.fire('Closed!',r,'success'); document.getElementById('pwMultiPanel').style.display='none'; loadPwPayments();}).catch(e=>{Swal.fire('Error',e.message,'error')}); }
+  function submitPwPayment(f) { Swal.fire({title:'Processing...',didOpen:()=>Swal.showLoading()}); apiCall('closePayment', {form: formToObj(f)}).then(r=>{Swal.fire('Closed!',r,'success'); pwqDlgClose(); loadPwPayments();}).catch(e=>{Swal.fire('Error',e.message,'error')}); }
+  function pwSubmitMultiPayment() { let doc=document.getElementById('pwMDoc').value, trk=document.getElementById('pwMTrack').value; if(!doc||!trk) return; Swal.fire({title:'Processing...',didOpen:()=>Swal.showLoading()}); apiCall('closeMultiPayment', {itemsArray: pwMultiItems, docNo: doc, trackNo: trk}).then(r=>{Swal.fire('Closed!',r,'success'); pwqDlgClose(); loadPwPayments();}).catch(e=>{Swal.fire('Error',e.message,'error')}); }
   
   function pwFetchReports() { 
       let s=document.getElementById('pwRFrom').value, e=document.getElementById('pwRTo').value, u=document.getElementById('pwRUser').value; 
@@ -2291,7 +2718,10 @@
   function ctLoadPending() {
       document.getElementById('ctList').innerHTML="Fetching...";
       apiCall('ct_getPendingCalls').then(data=>{
-          qlPendingCache = data || [];
+          /* newest call first - the one logged a minute ago is the one
+             somebody is standing there waiting on */
+          data = (data || []).slice().sort(function(a, b) { return pwHrs(a) - pwHrs(b); });
+          qlPendingCache = data;
           if(!data.length){ document.getElementById('ctList').innerHTML="No pending calls."; return; }
           
           let groups = { 'Installation': [], 'Demo': [], 'Complaint Log': [], 'Chatbot': [] };
@@ -2762,7 +3192,7 @@
           data.list.forEach(c => { 
               let unreadHtml = c.unread > 0 ? `<div class="unread-bubble">${c.unread}</div>` : ''; 
               let safeIssue = c.issue.replace(/'/g, "\\'").replace(/"/g, '&quot;'); let safeName = c.name.replace(/'/g, "\\'").replace(/"/g, '&quot;'); 
-              html += `<div class="chat-list-item" onclick="openActiveChat('${c.chatId}', '${safeB64(safeName)}', '${c.phone}', '${safeB64(safeIssue)}')"><div><h4>${c.name} <small>(${c.phone})</small></h4><p>${c.lastMsg}</p></div><div style="text-align: right; font-size:11px; color:#888;">${c.time}<br><br>${unreadHtml}</div></div>`; 
+              html += `<div class="chat-list-item" onclick="openActiveChat('${c.chatId}', '${safeB64(safeName)}', '${c.phone}', '${safeB64(safeIssue)}')"><div><h4>${c.name} <small>(${c.phone})</small></h4><p>${c.lastMsg}</p></div><div style="text-align: right; font-size:11px; color:#888; white-space:nowrap;">${c.time || c.started || ''}${(c.started && String(c.time||'').indexOf(',') < 0) ? '<br>' + c.started : ''}<br><br>${unreadHtml}</div></div>`; 
           }); 
           listDiv.innerHTML = html; 
           if(currentActiveChatId) refreshChatMessages(); 
@@ -3486,7 +3916,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv13";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv14";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
@@ -3860,7 +4290,8 @@
   const SEC_PARTS = [
     { k: 'secAsk',    t: 'Product & Features', d: 'Products, features aur price ke sawal.' },
     { k: 'secManual', t: 'User Manual',        d: 'Machine ki guide, padhne aur search karne ke liye.' },
-    { k: 'secReport', t: 'Report Dashboard',   d: 'Bill data file upload kar ke sales, item, tax aur counter reports. "Database & Reports" card ke andar.' }
+    { k: 'secReport', t: 'Report Dashboard',   d: 'Bill data file upload kar ke sales, item, tax aur counter reports. "Database & Reports" card ke andar.' },
+    { k: 'secExpo',   t: 'Expo Lead Capture', d: 'Stall team ke liye \u2014 password se khulta hai. Leads yahan "Expo Leads" me aati hain.' }
   ];
 
   function secRender(cfg) {
