@@ -1624,6 +1624,31 @@
     .ex-field textarea { min-height:60px; resize:vertical; }
     .ex-field input:focus, .ex-field textarea:focus { outline:none; border-color:#e8117f; }
     .ex-chips { display:flex; flex-wrap:wrap; gap:8px; }
+    .ex-tabs { display:flex; gap:7px; overflow-x:auto; padding-bottom:3px; margin-bottom:9px; }
+    .ex-tab { flex:none; border:1.5px solid #d9dfe7; background:#fff; color:#5a6b85; border-radius:999px;
+        padding:9px 16px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+    .ex-tab.on { border-color:#e8117f; background:#e8117f; color:#fff; }
+    .ex-find { width:100%; border:1px solid #d9dfe7; border-radius:11px; padding:11px 13px;
+        font-size:15px; font-family:inherit; margin-bottom:9px; }
+    .ex-find:focus { outline:none; border-color:#e8117f; }
+    .ex-models { max-height:270px; overflow-y:auto; border:1px solid #e9edf2; border-radius:12px;
+        background:#fbfcfe; padding:7px; -webkit-overflow-scrolling:touch; }
+    .ex-model { width:100%; display:flex; align-items:center; gap:9px; border:1px solid #e9edf2;
+        background:#fff; border-radius:10px; padding:13px 14px; margin-bottom:6px; cursor:pointer;
+        font-family:inherit; font-size:15px; color:#1d2b3e; text-align:left; }
+    .ex-model:last-child { margin-bottom:0; }
+    .ex-model span { flex:1; font-weight:600; }
+    .ex-model i { font-style:normal; font-size:11px; color:#9aa7b8; background:#eef2f8;
+        border-radius:999px; padding:2px 8px; }
+    .ex-model b { width:24px; height:24px; border-radius:50%; background:#eef2f8; color:#5a6b85;
+        display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
+    .ex-model.on { border-color:#e8117f; background:#fdeef5; }
+    .ex-model.on b { background:#e8117f; color:#fff; }
+    .ex-nomodel { text-align:center; color:#9aa7b8; font-size:13px; padding:18px 8px; }
+    .ex-alt { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:8px; }
+    .ex-alt span { font-size:11.5px; color:#9aa7b8; }
+    .ex-alt button { border:1px solid #d9e6fb; background:#f4f8ff; color:#0b63ce; border-radius:8px;
+        padding:6px 11px; font-size:12.5px; font-weight:600; font-family:inherit; cursor:pointer; }
     .ex-chip { border:1.5px solid #d9dfe7; background:#fff; color:#1d2b3e; border-radius:999px;
         padding:11px 16px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; }
     .ex-chip.on { border-color:#e8117f; background:#fdeef5; color:#e8117f; }
@@ -1941,7 +1966,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbyE3PABK-znnSU5I2fvGNS2bztm5T4EmSJ7ESblaDLAeJweSBSLDXJ5ZkFwfCU1OSwv/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbx6C9GqmzYhSuuRwKepCBzfH1z3bhJG_BNEudHnYW6nsoRMRVwCeQF6We3C0WPUFDu5/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -3568,11 +3593,37 @@
        browser was handed. Everything else here is built for one hand in a
        noisy hall: big targets, one column, nothing that needs a second tap. */
 
-    const EX_MODELS = ['Model A', 'Model B', 'Model C', 'Bulk Inquiry', 'Dealership'];
-    const EX_STAFF  = ['Staff 1', 'Staff 2', 'Staff 3', 'Staff 4', 'Staff 5'];
-    const EX_WA = 'Hello [Name], thank you for visiting WeP at the expo! ' +
-                  'It was great connecting with you about [Models]. ' +
-                  'Reply here any time for brochures, pricing or a demo.';
+    /* Staff names, the category/model list and the WhatsApp message all come
+       from the admin console (the Settings sheet), so nothing here has to be
+       edited to run a different show. These are names and marketing copy, so
+       being readable by the browser is fine; the password is not here. */
+    const EX_FALLBACK_STAFF = ['Staff 1', 'Staff 2', 'Staff 3', 'Staff 4', 'Staff 5'];
+    const EX_FALLBACK_CATS =
+        'POS: WeP Swipe, Retail POS, Billing POS\n' +
+        'AIDC: Barcode Printer, Barcode Scanner, Label Printer\n' +
+        'BP: BP-2100, BP-2100 JOY, BP-JOY Pro, BP-85T, BP-Emerge, BP-Ultra Pro';
+    const EX_FALLBACK_WA =
+        'Hello [Name],\n\nThank you for visiting the *[Company]* stall today.\n\n' +
+        'You showed interest in: *[Models]*\n\nOur full range: [Link]\n\nTeam [Company]';
+
+    const exStaffList = () => String(dbVis.expoStaff || EX_FALLBACK_STAFF.join(', '))
+        .split(/[,\n]/).map(s => s.trim()).filter(Boolean);
+
+    /* "POS: A, B, C" one line per category. A line with no colon is its own
+       category of one, so a flat list still works. */
+    function exCats() {
+        const raw = String(dbVis.expoCats || EX_FALLBACK_CATS);
+        const out = [];
+        raw.split(/\n/).forEach(line => {
+            line = line.trim();
+            if(!line) return;
+            const i = line.indexOf(':');
+            const name = i > 0 ? line.slice(0, i).trim() : 'Other';
+            const items = (i > 0 ? line.slice(i + 1) : line).split(',').map(x => x.trim()).filter(Boolean);
+            if(items.length) out.push({ name: name, items: items });
+        });
+        return out.length ? out : [{ name: 'Other', items: ['Bulk Inquiry'] }];
+    }
 
     const EX_LS_PIN = 'wep.expo.pin', EX_LS_STAFF = 'wep.expo.staff', EX_LS_Q = 'wep.expo.queue';
     let exPin = '', exPhoto = null, exPicked = new Set();
@@ -3623,7 +3674,7 @@
             <div class="ico"><i class="fa-solid fa-user"></i></div>
             <h3>Who is capturing?</h3>
             <p>Saved on this phone, so you only pick once. Every lead records who took it.</p>
-            <div class="ex-staff">${EX_STAFF.map(s =>
+            <div class="ex-staff">${exStaffList().map(s =>
               `<button onclick="exSetStaff('${escapeAsk(s)}')">${escapeAsk(s)}</button>`).join('')}</div>
           </div>`, openExpoView);
     }
@@ -3652,14 +3703,18 @@
             <div class="ex-field"><label for="exName">Visitor name</label>
               <input type="text" id="exName" autocomplete="off" placeholder="Name on the card"></div>
             <div class="ex-field"><label for="exPhone">Mobile number</label>
-              <input type="tel" id="exPhone" inputmode="numeric" autocomplete="off" placeholder="10 digits"></div>
+              <input type="tel" id="exPhone" inputmode="numeric" autocomplete="off" placeholder="10 digits">
+              <div class="ex-alt" id="exAltPhones" style="display:none;"></div></div>
             <div class="ex-field"><label for="exCompany">Company</label>
               <input type="text" id="exCompany" autocomplete="off" placeholder="Firm name"></div>
             <div class="ex-field"><label for="exEmail">Email</label>
               <input type="text" id="exEmail" inputmode="email" autocomplete="off" placeholder="Optional"></div>
             <div class="ex-field"><label>Interested in</label>
-              <div class="ex-chips">${EX_MODELS.map(m =>
-                `<button type="button" class="ex-chip" data-m="${escapeAsk(m)}" onclick="exChip(this)">${escapeAsk(m)}</button>`).join('')}</div></div>
+              <div id="exPickedRow" class="ex-chips" style="margin-bottom:9px; display:none;"></div>
+              <div class="ex-tabs" id="exTabs"></div>
+              <input type="text" class="ex-find" id="exFind" placeholder="Type to find a model&hellip;"
+                     autocomplete="off" oninput="exPaintModels()">
+              <div class="ex-models" id="exModels"></div></div>
             <div class="ex-field"><label for="exNotes">Notes</label>
               <textarea id="exNotes" placeholder="Anything worth remembering"></textarea></div>
           </div>
@@ -3667,17 +3722,64 @@
           <button class="ex-big wa" id="exSaveWa" onclick="exSubmit(true)">Save &amp; send WhatsApp</button>
           <button class="ex-ghost" onclick="exReset(true)">Clear form</button>`, openExpoView);
 
-        exPicked = new Set(); exPhoto = null;
+        exPicked = new Set(); exPhoto = null; exCat = 0;
+        exPaintCats(); exPaintModels();
         const f = document.getElementById('exFile');
         if(f) f.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x); };
         exPaintQueue();
         if(navigator.onLine && exQueue().length) exSync();
     }
 
-    function exChip(el) {
-        const m = el.dataset.m;
-        if(exPicked.has(m)) { exPicked.delete(m); el.classList.remove('on'); }
-        else { exPicked.add(m); el.classList.add('on'); }
+    /* The model list is long enough to scroll, so it is a category strip, a
+       type-to-find box and a scrolling list - and whatever is already picked
+       stays pinned at the top, because that is the bit the staff member is
+       about to read back to the visitor. */
+    let exCat = 0;
+
+    function exPaintCats() {
+        const cats = exCats();
+        const host = document.getElementById('exTabs');
+        if(!host) return;
+        host.innerHTML = cats.map((c, i) =>
+            `<button type="button" class="ex-tab${i === exCat ? ' on' : ''}" onclick="exGoCat(${i})">
+               ${escapeAsk(c.name)}</button>`).join('');
+    }
+    function exGoCat(i) { exCat = i; exPaintCats(); exPaintModels(); }
+
+    function exPaintModels() {
+        const cats = exCats();
+        const host = document.getElementById('exModels');
+        if(!host) return;
+        const q = (document.getElementById('exFind') || {}).value || '';
+        const term = q.trim().toLowerCase();
+        /* Typing searches every category; with an empty box you stay in the
+           one you tapped. */
+        let list = term
+            ? cats.reduce((a, c) => a.concat(c.items.map(m => ({ m: m, c: c.name }))), [])
+                  .filter(x => (x.m + ' ' + x.c).toLowerCase().indexOf(term) > -1)
+            : (cats[exCat] ? cats[exCat].items.map(m => ({ m: m, c: cats[exCat].name })) : []);
+        host.innerHTML = list.length ? list.map(x =>
+            `<button type="button" class="ex-model${exPicked.has(x.m) ? ' on' : ''}"
+               onclick="exPick('${escapeAsk(x.m)}')">
+               <span>${escapeAsk(x.m)}</span>
+               ${term ? `<i>${escapeAsk(x.c)}</i>` : ''}
+               <b>${exPicked.has(x.m) ? '&#10003;' : '+'}</b></button>`).join('')
+            : '<div class="ex-nomodel">Nothing matches that.</div>';
+        exPaintPicked();
+    }
+
+    function exPick(m) {
+        if(exPicked.has(m)) exPicked.delete(m); else exPicked.add(m);
+        exPaintModels();
+    }
+    function exPaintPicked() {
+        const row = document.getElementById('exPickedRow');
+        if(!row) return;
+        const list = [...exPicked];
+        row.style.display = list.length ? 'flex' : 'none';
+        row.innerHTML = list.map(m =>
+            `<button type="button" class="ex-chip on" onclick="exPick('${escapeAsk(m)}')">
+               ${escapeAsk(m)} &times;</button>`).join('');
     }
 
     /* ~1000px wide and under about 200 KB. A 4 MB phone photo would never
@@ -3703,7 +3805,9 @@
 
     async function exPhotoPicked(file) {
         try {
-            exPhoto = await exCompress(file, 1000, 200 * 1024);
+            /* A card is small text on a small object: 1400px reads far better
+               than 1000, and at this quality it is still a quarter of a MB. */
+            exPhoto = await exCompress(file, 1400, 260 * 1024);
             document.getElementById('exPv').innerHTML =
               `<div class="ex-pv"><img src="${exPhoto}" alt="Visiting card"><button onclick="exDropPhoto()">&times;</button></div>`;
             document.getElementById('exScanLbl').innerText = 'Retake card photo';
@@ -3727,7 +3831,15 @@
             if(d && !d.error) {
                 exFill('exName', d.name); exFill('exPhone', d.phone);
                 exFill('exCompany', d.company); exFill('exEmail', d.email);
-                toast('Card read — check the details', 'ok');
+                /* A card often prints an office line and a mobile. The mobile
+                   is filled in, the rest are offered as one tap. */
+                exPhones(d.phones || []);
+                /* Designation and city are worth keeping but have no field of
+                   their own, so they seed the notes. */
+                const extra = [d.designation, d.city].filter(Boolean).join(', ');
+                if(extra) exFill('exNotes', extra);
+                toast((d.name || d.phone) ? 'Card read — check the details'
+                                          : 'Card read, but little on it', 'ok');
             } else {
                 toast('Could not read the card, please type it', 'err');
             }
@@ -3736,6 +3848,17 @@
         } finally { if(busy) busy.style.display = 'none'; }
     }
     function exFill(id, v) { const el = document.getElementById(id); if(el && v && !el.value.trim()) el.value = v; }
+
+    function exPhones(list) {
+        const row = document.getElementById('exAltPhones');
+        if(!row) return;
+        const alts = (list || []).slice(1);
+        row.style.display = alts.length ? 'flex' : 'none';
+        row.innerHTML = alts.length
+            ? '<span>Also on the card:</span>' + alts.map(p =>
+                `<button type="button" onclick="document.getElementById('exPhone').value='${escapeAsk(p)}'">${escapeAsk(p)}</button>`).join('')
+            : '';
+    }
 
     function exLead() {
         return {
@@ -3778,16 +3901,27 @@
             const el = document.getElementById(id); if(el) el.value = '';
         });
         exPicked.clear();
-        document.querySelectorAll('.ex-chip').forEach(c => c.classList.remove('on'));
+        const find = document.getElementById('exFind'); if(find) find.value = '';
+        exPaintModels();
         exDropPhoto();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if(say) toast('Cleared', 'ok');
     }
 
+    /* The message is written by the admin. [Link] goes last on its own line so
+       WhatsApp's own preview card - which is where the logo and the shop name
+       show up - sits under the text rather than in the middle of it. */
+    function exWaText(name, models) {
+        const company = String(dbVis.expoCompany || 'WeP');
+        const link = String(dbVis.expoLink || 'https://www.wepmyshop.com');
+        return String(dbVis.expoWaMsg || EX_FALLBACK_WA)
+            .replace(/\[Name\]/g, name || 'there')
+            .replace(/\[Models\]/g, models || 'our products')
+            .replace(/\[Company\]/g, company)
+            .replace(/\[Link\]/g, link);
+    }
     function exWaLink(name, phone, models) {
-        return 'https://wa.me/91' + exClean(phone) + '?text=' +
-               encodeURIComponent(EX_WA.replace('[Name]', name || 'there')
-                                       .replace('[Models]', models || 'our products'));
+        return 'https://wa.me/91' + exClean(phone) + '?text=' + encodeURIComponent(exWaText(name, models));
     }
     function exWhatsApp(name, phone, models, leadNo) {
         const p = exClean(phone);
