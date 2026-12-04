@@ -1645,6 +1645,42 @@
     .ex-model.on { border-color:#e8117f; background:#fdeef5; }
     .ex-model.on b { background:#e8117f; color:#fff; }
     .ex-nomodel { text-align:center; color:#9aa7b8; font-size:13px; padding:18px 8px; }
+    .ex-top { display:flex; gap:7px; margin-bottom:14px; }
+    .ex-toptab { flex:1; border:1px solid #e3e8ef; background:#fff; color:#6b7a90; border-radius:12px;
+        padding:12px 8px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+    .ex-toptab.on { background:#e8117f; border-color:#e8117f; color:#fff; }
+    .ex-mini { display:grid; grid-template-columns:repeat(auto-fit, minmax(96px,1fr)); gap:9px; margin-bottom:14px; }
+    .ex-mini div { background:#fff; border:1px solid #e3e8ef; border-radius:13px; padding:12px 10px; text-align:center; }
+    .ex-mini b { display:block; font-size:19px; color:#1d2b3e; }
+    .ex-mini span { font-size:11px; color:#7b8798; }
+    .ex-lead { background:#fff; border:1px solid #e3e8ef; border-radius:14px; padding:14px; margin-bottom:10px;
+        cursor:pointer; }
+    .ex-lead:active { background:#fbfcfe; }
+    .ex-lead .r { display:flex; align-items:center; gap:9px; margin-bottom:5px; }
+    .ex-lead .r b { flex:1; font-size:15.5px; color:#1d2b3e; overflow:hidden; text-overflow:ellipsis;
+        white-space:nowrap; }
+    .ex-lead .m { font-size:12.5px; color:#6b7a90; line-height:1.6; }
+    .ex-lead .go { margin-top:9px; padding-top:9px; border-top:1px solid #f1f4f8; font-size:12.5px;
+        font-weight:700; color:#e8117f; }
+    .ex-pill { font-size:11px; font-weight:800; border-radius:999px; padding:4px 11px; flex:none; }
+    .ex-empty { text-align:center; color:#8c97a8; font-size:13.5px; padding:28px 14px; background:#fff;
+        border:1px dashed #dde3ea; border-radius:14px; line-height:1.7; }
+    .ex-sheetback { position:fixed; inset:0; background:rgba(16,24,40,.5); z-index:9300; display:none;
+        align-items:flex-end; }
+    .ex-sheetback.on { display:flex; }
+    .ex-sheet { background:#fff; width:100%; max-height:92vh; overflow:auto; border-radius:20px 20px 0 0;
+        padding:20px 18px calc(22px + env(safe-area-inset-bottom)); }
+    .ex-deal h4 { margin:0 0 3px; font-size:18px; color:#1d2b3e; }
+    .ex-deal p { margin:0 0 16px; font-size:13px; color:#6b7a90; }
+    .ex-deal label { display:block; font-size:12px; font-weight:700; color:#6b7a90; margin-bottom:6px; }
+    .ex-deal input { width:100%; border:1px solid #d9dfe7; border-radius:11px; padding:13px;
+        font-size:16px; font-family:inherit; color:#1d2b3e; }
+    .ex-deal input:focus { outline:none; border-color:#e8117f; }
+    .ex-deals { display:flex; gap:8px; }
+    .ex-dealbtn { flex:1; border:1.5px solid #d9dfe7; background:#fff; color:#5a6b85; border-radius:12px;
+        padding:14px 8px; font-size:14.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+    .ex-dealbtn.on { border-color:#e8117f; background:#fdeef5; color:#e8117f; }
+    .ex-busy, .ex-empty { margin-top:2px; }
     .ex-alt { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-top:8px; }
     .ex-alt span { font-size:11.5px; color:#9aa7b8; }
     .ex-alt button { border:1px solid #d9e6fb; background:#f4f8ff; color:#0b63ce; border-radius:8px;
@@ -1966,7 +2002,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbx6C9GqmzYhSuuRwKepCBzfH1z3bhJG_BNEudHnYW6nsoRMRVwCeQF6We3C0WPUFDu5/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxXfaHA5_xev16EckbzulA8vLK69mXRKdx9PwEwi8f6FyzJfdtPe5SgKAoMJYC61Pkc/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -2714,6 +2750,9 @@
     /* Grouped columns - used once, for the four taxes side by side. */
     function rpGroup(id, groups, series, opt) {
         opt = opt || {};
+        /* The tax chart counts rupees; the expo chart counts leads. Same
+           shape, so one flag rather than a second copy of this. */
+        const gfmt = opt.money === false ? rpQty : rpShort;
         const W = 100, H = 46, padL = 11, padB = 7, padT = 5;
         const flat = groups.reduce((a, g) => a.concat(g.v), []);
         const max = Math.max.apply(null, flat.concat([0]));
@@ -2727,7 +2766,7 @@
             return `<line x1="${padL}" y1="${y.toFixed(2)}" x2="${W - 1}" y2="${y.toFixed(2)}"
                       stroke="${RP_GRID}" stroke-width=".25"/>
                     <text x="${padL - 1.5}" y="${(y + 1).toFixed(2)}" text-anchor="end"
-                      font-size="2.4" fill="${RP_INK}">${rpEsc(rpShort(t))}</text>`;
+                      font-size="2.4" fill="${RP_INK}">${rpEsc(gfmt(t))}</text>`;
         }).join('');
 
         const bars = groups.map((g, gi) => {
@@ -2738,9 +2777,9 @@
                 const lab = groups.length * series.length <= 10
                     ? `<text x="${(x + bw / 2).toFixed(2)}" y="${(padT + plotH - h - 1).toFixed(2)}"
                          text-anchor="middle" font-size="2.2" font-weight="700"
-                         fill="#2d3f57">${rpEsc(rpShort(v))}</text>` : '';
+                         fill="#2d3f57">${rpEsc(gfmt(v))}</text>` : '';
                 return `<g class="rp-bar" tabindex="0"
-                           data-tip="${rpEsc(g.k + ' · ' + series[si] + ' — ' + rpMoney(v))}">
+                           data-tip="${rpEsc(g.k + ' · ' + series[si] + ' — ' + (opt.money === false ? rpQty(v) : rpMoney(v)))}">
                           <rect x="${x.toFixed(2)}" y="${(padT + plotH - h).toFixed(2)}"
                                 width="${bw.toFixed(2)}" height="${Math.max(0.4, h).toFixed(2)}"
                                 rx="0.7" fill="${RP_C[si % RP_C.length]}"/>${lab}
@@ -3626,7 +3665,8 @@
     }
 
     const EX_LS_PIN = 'wep.expo.pin', EX_LS_STAFF = 'wep.expo.staff', EX_LS_Q = 'wep.expo.queue';
-    let exPin = '', exPhoto = null, exPicked = new Set();
+    let exPin = '', exPhoto = null, exPhotoLink = '', exPicked = new Set();
+    let exTab = 'new', exMine = null;
 
     const exClean = v => { const d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; };
     const exQueue = () => { try { return JSON.parse(localStorage.getItem(EX_LS_Q) || '[]'); } catch(e) { return []; } };
@@ -3686,6 +3726,7 @@
             Capturing as <b>${escapeAsk(exStaff())}</b>
             <button onclick="exStaffScreen()">Change</button>
           </div>
+          ${exTabsHtml('new')}
           <div class="ex-pend" id="exPend" style="display:none;">
             <span id="exPendTxt"></span>
             <button onclick="exSync()">Sync now</button>
@@ -3728,6 +3769,229 @@
         if(f) f.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x); };
         exPaintQueue();
         if(navigator.onLine && exQueue().length) exSync();
+    }
+
+    /* ---- what the staff member can look at ----
+       Three screens behind one card: the form they spend the day on, the
+       leads they themselves captured, and - only if the main admin turns it
+       on - how their own expo is going. All three reuse one fetch, because
+       the network in a hall is the slowest thing here. */
+    function exTabsHtml(which) {
+        const stats = String(dbVis.expoStats) === 'yes';
+        const tabs = [['new', 'New lead'], ['mine', 'My leads']]
+            .concat(stats ? [['stats', 'My numbers']] : []);
+        return `<div class="ex-top">` + tabs.map(t =>
+            `<button type="button" class="ex-toptab${t[0] === which ? ' on' : ''}"
+               onclick="exGo('${t[0]}')">${t[1]}</button>`).join('') + `</div>`;
+    }
+
+    function exGo(which) {
+        exTab = which;
+        if(which === 'new') return exFormScreen();
+        exListScreen(which);
+        exFetchMine();
+    }
+
+    function exListScreen(which) {
+        dbPage('Expo Lead Capture', [['Expo Lead Capture', '']], `
+          <div class="ex-who">
+            Capturing as <b>${escapeAsk(exStaff())}</b>
+            <button onclick="exStaffScreen()">Change</button>
+          </div>
+          ${exTabsHtml(which)}
+          <div id="exMineBox"><div class="ex-busy"><span class="ex-spin"></span> Loading your leads&hellip;</div></div>`,
+          () => exGo(which));
+        if(exMine) exPaintMine();
+    }
+
+    async function exFetchMine(force) {
+        if(exMine && !force) { exPaintMine(); return; }
+        try {
+            exMine = await apiCall('expo_mine', { pin: exPin, staff: exStaff() });
+            exPaintMine();
+        } catch(e) {
+            const box = document.getElementById('exMineBox');
+            if(box) box.innerHTML = `<div class="ex-empty">Could not load your leads.
+              <br><button class="ex-ghost" style="margin-top:12px;" onclick="exFetchMine(true)">Try again</button></div>`;
+        }
+    }
+
+    const EX_DEAL = { Open: ['Open', '#c87f0a', '#fff4e2'],
+                      Converted: ['Sold', '#00835f', '#e6f7f1'],
+                      Lost: ['Lost', '#d63031', '#fdeaea'] };
+
+    function exPaintMine() {
+        const box = document.getElementById('exMineBox');
+        if(!box || !exMine) return;
+        if(exTab === 'stats') return exPaintStats(box);
+
+        const list = exMine.leads || [];
+        if(!list.length) {
+            box.innerHTML = `<div class="ex-empty">You have not captured anything yet.
+              <br><button class="ex-big" style="margin-top:14px;" onclick="exGo('new')">Capture one</button></div>`;
+            return;
+        }
+        const t = exMine.tally || {};
+        box.innerHTML = `
+          <div class="ex-mini">
+            <div><b>${list.length}</b><span>captured</span></div>
+            <div><b style="color:#00835f;">${t.converted || 0}</b><span>sold</span></div>
+            <div><b>${exMoney(t.advance || 0)}</b><span>advance</span></div>
+          </div>` +
+          list.map(l => {
+              const d = EX_DEAL[l.deal] || EX_DEAL.Open;
+              return `<div class="ex-lead" onclick="exDealBox('${escapeAsk(l.leadNo)}')">
+                <div class="r">
+                  <b>${escapeAsk(l.name) || '(no name)'}</b>
+                  <span class="ex-pill" style="color:${d[1]}; background:${d[2]};">${d[0]}</span>
+                </div>
+                <div class="m">${escapeAsk(l.company) || '&mdash;'}${l.phone ? ' &middot; ' + escapeAsk(l.phone) : ''}</div>
+                ${l.interested ? `<div class="m"><b>${escapeAsk(l.interested)}</b></div>` : ''}
+                ${l.deal === 'Converted' ? `<div class="m" style="color:#00835f;">
+                   Sold: ${escapeAsk(l.soldModel) || '&mdash;'}${l.advance ? ' &middot; advance ' + exMoney(l.advance) : ''}</div>` : ''}
+                <div class="m" style="color:#9aa7b8;">${escapeAsk(l.leadNo)} &middot; ${escapeAsk(l.when)}</div>
+                <div class="go">Update status <i class="fa-solid fa-arrow-right"></i></div>
+              </div>`;
+          }).join('');
+    }
+
+    const exMoney = n => '\u20b9' + Number(n || 0).toLocaleString('en-IN');
+
+    /* Marking a lead sold is done standing in front of somebody, so it is
+       three taps and two numbers, not a form. */
+    function exDealBox(leadNo) {
+        const l = (exMine.leads || []).filter(x => x.leadNo === leadNo)[0];
+        if(!l) return;
+        const models = [...new Set((l.interested || '').split(/,\s*/).filter(Boolean)
+                        .concat(l.soldModel ? [l.soldModel] : []))];
+        const html = `
+          <div class="ex-deal">
+            <h4>${escapeAsk(l.name) || l.leadNo}</h4>
+            <p>${escapeAsk(l.company) || ''}${l.phone ? ' &middot; ' + escapeAsk(l.phone) : ''}</p>
+            <label>Where did it go?</label>
+            <div class="ex-deals">
+              ${['Open', 'Converted', 'Lost'].map(k =>
+                `<button type="button" class="ex-dealbtn${l.deal === k ? ' on' : ''}" data-k="${k}"
+                   onclick="exDealPick(this)">${EX_DEAL[k][0]}</button>`).join('')}
+            </div>
+            <div id="exSold" style="display:${l.deal === 'Converted' ? 'block' : 'none'};">
+              <label style="margin-top:12px;">Which model did they take?</label>
+              <div class="ex-chips" style="margin-bottom:9px;">
+                ${models.map(m => `<button type="button" class="ex-chip${l.soldModel === m ? ' on' : ''}"
+                   onclick="exSoldPick(this)">${escapeAsk(m)}</button>`).join('')}
+              </div>
+              <input type="text" id="exSoldModel" placeholder="or type the model"
+                     value="${escapeAsk(l.soldModel)}">
+              <label style="margin-top:12px;">Advance received</label>
+              <input type="tel" id="exAdv" inputmode="numeric" placeholder="0"
+                     value="${l.advance ? l.advance : ''}">
+            </div>
+            <label style="margin-top:12px;">Remark</label>
+            <input type="text" id="exRemark" placeholder="Optional" value="${escapeAsk(l.dealRemark)}">
+            <button class="ex-big" style="margin-top:16px;" onclick="exDealSave('${escapeAsk(leadNo)}')">Save</button>
+            <button class="ex-ghost" onclick="exCloseSheet()">Cancel</button>
+          </div>`;
+        exSheet(html);
+        exDealState = l.deal || 'Open';
+    }
+
+    let exDealState = 'Open';
+    function exDealPick(btn) {
+        exDealState = btn.dataset.k;
+        document.querySelectorAll('.ex-dealbtn').forEach(b => b.classList.toggle('on', b === btn));
+        document.getElementById('exSold').style.display = exDealState === 'Converted' ? 'block' : 'none';
+    }
+    function exSoldPick(btn) {
+        document.querySelectorAll('#exSold .ex-chip').forEach(b => b.classList.toggle('on', b === btn));
+        document.getElementById('exSoldModel').value = btn.innerText.trim();
+    }
+
+    async function exDealSave(leadNo) {
+        const payload = {
+            leadNo: leadNo, pin: exPin, staff: exStaff(), deal: exDealState,
+            soldModel: (document.getElementById('exSoldModel') || {}).value || '',
+            advance: Number(((document.getElementById('exAdv') || {}).value || '').replace(/[^0-9.]/g, '')) || 0,
+            remark: (document.getElementById('exRemark') || {}).value || ''
+        };
+        exCloseSheet();
+        /* The list is updated here and now; the sheet catches up behind it,
+           because on a hall network waiting for a round trip feels broken. */
+        const l = (exMine.leads || []).filter(x => x.leadNo === leadNo)[0];
+        if(l) { l.deal = payload.deal; l.soldModel = payload.soldModel;
+                l.advance = payload.advance; l.dealRemark = payload.remark; }
+        exRetally();
+        exPaintMine();
+        try { await apiCall('expo_setDeal', payload); toast('Saved', 'ok'); }
+        catch(e) { toast('Could not save that \u2014 pull to refresh and try again', 'err'); }
+    }
+
+    function exRetally() {
+        const list = (exMine && exMine.leads) || [];
+        exMine.tally = {
+            staff: exStaff(), leads: list.length,
+            converted: list.filter(l => l.deal === 'Converted').length,
+            lost: list.filter(l => l.deal === 'Lost').length,
+            advance: list.reduce((a, l) => a + (l.deal === 'Converted' ? (l.advance || 0) : 0), 0),
+            thanked: list.filter(l => l.waStatus === 'Sent').length
+        };
+    }
+
+    /* ---- the staff member's own numbers ---- */
+    function exPaintStats(box) {
+        const t = exMine.tally || {}, days = exMine.days || [];
+        const rate = t.leads ? Math.round((t.converted / t.leads) * 100) : 0;
+        const rows = days.map(d => ({ k: exShortDay(d.day), v: d.leads,
+            t: exShortDay(d.day) + ' \u2014 ' + d.leads + ' captured, ' + d.converted + ' sold' }));
+        box.innerHTML = `
+          <div class="ex-mini">
+            <div><b>${t.leads || 0}</b><span>captured</span></div>
+            <div><b style="color:#00835f;">${t.converted || 0}</b><span>sold</span></div>
+            <div><b>${rate}%</b><span>strike rate</span></div>
+            <div><b>${exMoney(t.advance || 0)}</b><span>advance</span></div>
+            <div><b>${t.thanked || 0}</b><span>thanked</span></div>
+            <div><b style="color:#d63031;">${t.lost || 0}</b><span>lost</span></div>
+          </div>
+          <div class="ex-card">
+            <h4 style="margin:0 0 3px; font-size:14.5px;">Day by day</h4>
+            <p class="ex-note" style="margin:0 0 12px;">How many you captured on each day of the show.</p>
+            ${rows.length ? rpBars('exChart', rows, { alt: 'Leads captured each day' })
+                          : '<div class="ex-empty">Nothing yet.</div>'}
+          </div>
+          ${days.length ? `<div class="ex-card">
+            <h4 style="margin:0 0 10px; font-size:14.5px;">Sold against captured</h4>
+            ${rpGroup('exChart2', days.map(d => ({ k: exShortDay(d.day), v: [d.leads, d.converted] })),
+                      ['Captured', 'Sold'], { money: false, alt: 'Captured against sold, each day' })}
+            ${rpLegend(['Captured', 'Sold'])}
+          </div>` : ''}`;
+        rpHover(box);
+    }
+
+    function exShortDay(iso) {
+        if(!iso) return '\u2014';
+        const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        const d = new Date(iso + 'T00:00:00');
+        return isNaN(d) ? iso : ('0' + d.getDate()).slice(-2) + ' ' + M[d.getMonth()];
+    }
+
+    /* a sheet that slides up from the bottom - a dialog in the middle of a
+       phone screen puts the keyboard over whatever you are typing into */
+    function exSheet(html) {
+        let back = document.getElementById('exSheetBack');
+        if(!back) {
+            back = document.createElement('div');
+            back.id = 'exSheetBack'; back.className = 'ex-sheetback';
+            back.onclick = e => { if(e.target === back) exCloseSheet(); };
+            back.innerHTML = '<div class="ex-sheet" id="exSheetBody"></div>';
+            document.body.appendChild(back);
+        }
+        document.getElementById('exSheetBody').innerHTML = html;
+        back.classList.add('on');
+        document.body.style.overflow = 'hidden';
+    }
+    function exCloseSheet() {
+        const b = document.getElementById('exSheetBack');
+        if(b) b.classList.remove('on');
+        document.body.style.overflow = '';
     }
 
     /* The model list is long enough to scroll, so it is a category strip, a
@@ -3805,9 +4069,11 @@
 
     async function exPhotoPicked(file) {
         try {
-            /* A card is small text on a small object: 1400px reads far better
-               than 1000, and at this quality it is still a quarter of a MB. */
-            exPhoto = await exCompress(file, 1400, 260 * 1024);
+            /* Small text on a small object, over a hall network: 1280px is
+               the point where the print is still readable and the upload is
+               still quick. The scan sends it once and parks it in Drive, so
+               saving the lead afterwards carries only the link. */
+            exPhoto = await exCompress(file, 1280, 190 * 1024);
             document.getElementById('exPv').innerHTML =
               `<div class="ex-pv"><img src="${exPhoto}" alt="Visiting card"><button onclick="exDropPhoto()">&times;</button></div>`;
             document.getElementById('exScanLbl').innerText = 'Retake card photo';
@@ -3815,7 +4081,7 @@
         } catch(e) { toast('Could not read that photo', 'err'); }
     }
     function exDropPhoto() {
-        exPhoto = null;
+        exPhoto = null; exPhotoLink = '';
         const pv = document.getElementById('exPv'); if(pv) pv.innerHTML = '';
         const l = document.getElementById('exScanLbl'); if(l) l.innerText = 'Scan visiting card';
     }
@@ -3827,7 +4093,10 @@
         const busy = document.getElementById('exBusy');
         if(busy) busy.style.display = 'flex';
         try {
+            const t0 = Date.now();
             const d = await apiCall('expo_scan', { image: exPhoto, pin: exPin });
+            /* The photo is in Drive now; the lead will carry the link only. */
+            if(d && d.photo) { exPhotoLink = d.photo; exPhoto = null; }
             if(d && !d.error) {
                 exFill('exName', d.name); exFill('exPhone', d.phone);
                 exFill('exCompany', d.company); exFill('exEmail', d.email);
@@ -3870,14 +4139,16 @@
             notes: document.getElementById('exNotes').value.trim(),
             staff: exStaff(),
             capturedAt: new Date().toISOString(),
-            image: exPhoto || '',
+            photo: exPhotoLink || '',
+            image: exPhotoLink ? '' : (exPhoto || ''),
             pin: exPin
         };
     }
 
     async function exSubmit(thenWa) {
         const lead = exLead();
-        if(!lead.name && !lead.phone && !lead.image) return toast('Add a name, a number or the card', 'err');
+        if(!lead.name && !lead.phone && !lead.image && !lead.photo)
+            return toast('Add a name, a number or the card', 'err');
         if(thenWa && lead.phone.length !== 10) return toast('A 10-digit number is needed for WhatsApp', 'err');
         const b1 = document.getElementById('exSave'), b2 = document.getElementById('exSaveWa');
         b1.disabled = b2.disabled = true;
