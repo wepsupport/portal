@@ -1155,6 +1155,21 @@
       <div><label>Company link</label><input type="text" id="setExLink" placeholder="https://www.wepmyshop.com"></div>
     </div>
 
+    <label style="margin-top:12px;">Product links</label>
+    <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
+      Ek line me ek product: <code>Thermal Printer: https://www.wepmyshop.com/thermal</code>.
+      Customer ne jin products me interest dikhaya, message me unke hi link jaate hain
+      (ek se zyada select kiya ho to sabke). Jiska link nahi hoga uske liye upar wala
+      company link chala jayega.
+    </p>
+    <textarea id="setExLinks" rows="5" placeholder="Thermal Printer: https://...&#10;Label Printer: https://..."></textarea>
+
+    <label style="margin-top:12px;" for="setExUsers">Expo-only admin users</label>
+    <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
+      In naamo se login karne par sirf ye Expo screen dikhegi, baaki koi section nahi.
+    </p>
+    <input type="text" id="setExUsers" placeholder="Expo">
+
     <label style="margin-top:12px;" for="setExStats">Staff ko apne numbers dikhaye?</label>
     <p style="margin:0 0 6px; font-size:11.5px; color:#7f8fa6;">
       On karne par Expo se login karne wale staff ko unka apna poora data dikhega &mdash;
@@ -1312,7 +1327,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbxXfaHA5_xev16EckbzulA8vLK69mXRKdx9PwEwi8f6FyzJfdtPe5SgKAoMJYC61Pkc/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbwun4jFb5EpxaqZuVYgMDI3vEvwqApkatlu17k6hyJqKVLYPXVtqldL35s_Fga7t7jA/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1531,6 +1546,30 @@
       setInterval(fetchAdminChats,4000); 
   }
   
+  function isExpoOnly() {
+      var names = String(((EX && EX.cfg) || {}).expoUsers || 'Expo')
+                  .split(',').map(function(x) { return x.trim().toLowerCase(); }).filter(Boolean);
+      return names.indexOf(String(loggedInUser || '').toLowerCase()) > -1;
+  }
+
+  function exRouteLogin() {
+      if(isExpoOnly()) {
+          document.querySelectorAll('.sn-item').forEach(function(el) {
+              if(el.getAttribute('data-go') !== 'expo') el.style.display = 'none';
+          });
+          var back = document.getElementById('pwBackToSections');
+          if(back) back.style.display = 'none';
+          navGo('expo');
+          return;
+      }
+      if(isMainAdmin()) {
+          document.getElementById('sectionScreen').style.display = 'flex';
+          document.getElementById('pwBackToSections').style.display = 'inline-block';
+      } else {
+          document.getElementById('landingScreen').style.display = 'flex';
+      }
+  }
+
   function processLogin() {
       let u = document.getElementById('loginUserSelect').value;
       let p = document.getElementById('loginPassword').value;
@@ -1540,14 +1579,11 @@
       loggedInUser = u;
       document.getElementById('loginScreen').style.display = 'none';
       showShell(true);
-      /* Main Admin picks Support or Quality first; everyone else goes
-         straight into Support, exactly as before. */
-      if(isMainAdmin()) {
-          document.getElementById('sectionScreen').style.display = 'flex';
-          document.getElementById('pwBackToSections').style.display = 'inline-block';
-      } else {
-          document.getElementById('landingScreen').style.display = 'flex';
-      }
+      /* An expo login has one job, so it lands on that screen with nothing
+         else in the sidebar. Which names count as expo-only is a setting
+         (expoUsers), so a second stall account needs no code change. */
+      apiCall('settings_get').then(function(cfg) { EX.cfg = cfg; exRouteLogin(); })
+                             .catch(function() { exRouteLogin(); });
 
       document.getElementById('pwPerson').value = u;
       document.getElementById('ctPerson').value = u;
@@ -1721,9 +1757,30 @@
   /* The message the coordinator sends is the same one the setup panel below
      saves, so what is previewed there is exactly what goes out from here. */
   var EX_WA_FALLBACK = 'Hello [Name],\n\nThank you for visiting *[Company]*.\n\n' +
-                       'You showed interest in: *[Models]*\n\nOur full range: [Link]\n\nTeam [Company]';
+                       'You showed interest in: *[Models]*\n\n[Links]\n\nTeam [Company]';
 
   function exClean(v) { var d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; }
+
+  /* "Model: https://..." one line per model, from the setup panel. */
+  function exLinkMap() {
+      var map = {};
+      String(((EX.cfg || {}).expoLinks) || '').split(/\n/).forEach(function(line) {
+          var i = line.indexOf(':');
+          if(i < 1) return;
+          var name = line.slice(0, i).trim(), url = line.slice(i + 1).trim();
+          if(name && /^https?:\/\//i.test(url)) map[name.toLowerCase()] = url;
+      });
+      return map;
+  }
+  function exLinksFor(models) {
+      var map = exLinkMap();
+      var site = (EX.cfg || {}).expoLink || 'https://www.wepmyshop.com';
+      var lines = String(models || '').split(/,\s*/).map(function(m) { return m.trim(); })
+          .filter(Boolean)
+          .map(function(m) { return map[m.toLowerCase()] ? m + ': ' + map[m.toLowerCase()] : null; })
+          .filter(Boolean);
+      return lines.length ? lines.join('\n') : site;
+  }
 
   function exWaText(l) {
       var cfg = EX.cfg || {};
@@ -1733,6 +1790,7 @@
           .replace(/\[Name\]/g, l.name || 'there')
           .replace(/\[Models\]/g, l.interested || 'our products')
           .replace(/\[Company\]/g, company)
+          .replace(/\[Links\]/g, exLinksFor(l.interested))
           .replace(/\[Link\]/g, link);
   }
   function exWaLink(l) {
@@ -1950,7 +2008,7 @@
             '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Where did it go?</label>' +
             '<select id="swDeal" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
               'border:1px solid #dcdde1; font-size:14px;">' +
-              ['Open','Converted','Lost'].map(function(k) {
+              ['Open','Converted'].map(function(k) {
                 return '<option value="' + k + '"' + (l.deal === k ? ' selected' : '') + '>' +
                        EX_DEAL_NAME[k] + '</option>'; }).join('') + '</select>' +
             '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Model sold</label>' +
@@ -2054,9 +2112,11 @@
      Staff names, the model list and the WhatsApp message live in the same
      Settings sheet the rest of the portal uses, so the capture screen picks
      them up on its next open with nothing to redeploy. */
-  var EX_SET_KEYS = ['expoStaff', 'expoCats', 'expoCompany', 'expoLink', 'expoWaMsg', 'expoStats'];
+  var EX_SET_KEYS = ['expoStaff', 'expoCats', 'expoCompany', 'expoLink', 'expoWaMsg', 'expoStats',
+                     'expoLinks', 'expoUsers'];
   var EX_SET_FIELD = { expoStaff:'setExStaff', expoCats:'setExCats', expoCompany:'setExCompany',
-                       expoLink:'setExLink', expoWaMsg:'setExWa', expoStats:'setExStats' };
+                       expoLink:'setExLink', expoWaMsg:'setExWa', expoStats:'setExStats',
+                       expoLinks:'setExLinks', expoUsers:'setExUsers' };
 
   function exLoadSetup() {
       apiCall('settings_get').then(function(cfg) {
@@ -2066,7 +2126,7 @@
               var el = document.getElementById(EX_SET_FIELD[k]);
               if(el) el.value = String(cfg[k] == null ? '' : cfg[k]);
           });
-          ['setExWa','setExCompany','setExLink'].forEach(function(id) {
+          ['setExWa','setExCompany','setExLink','setExLinks','setExCats'].forEach(function(id) {
               var el = document.getElementById(id);
               if(el) el.oninput = exWaPreview;
           });
@@ -2081,9 +2141,19 @@
       var msg = (document.getElementById('setExWa').value || '');
       var company = document.getElementById('setExCompany').value || 'WeP';
       var link = document.getElementById('setExLink').value || 'https://www.wepmyshop.com';
+      var sample = (document.getElementById('setExCats').value || '')
+          .split(/\n/)[0].split(':').slice(1).join(':').split(',')
+          .map(function(x) { return x.trim(); }).filter(Boolean).slice(0, 2);
+      if(!sample.length) sample = ['BP-2100 JOY', 'Barcode Printer'];
+      var saved = EX.cfg || {};
+      EX.cfg = Object.assign({}, saved, {
+          expoLinks: document.getElementById('setExLinks').value, expoLink: link });
+      var links = exLinksFor(sample.join(', '));
+      EX.cfg = saved;
       var out = msg.replace(/\[Name\]/g, 'Ravi Kumar')
-                   .replace(/\[Models\]/g, 'BP-2100 JOY, Barcode Printer')
+                   .replace(/\[Models\]/g, sample.join(', '))
                    .replace(/\[Company\]/g, company)
+                   .replace(/\[Links\]/g, links)
                    .replace(/\[Link\]/g, link);
       box.innerHTML = '<b style="display:block; font-size:11px; color:#1e7a44; letter-spacing:.4px; ' +
           'margin-bottom:7px;">PREVIEW</b>' + pwEsc(out).replace(/\n/g, '<br>') +
@@ -4230,7 +4300,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv16";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv17";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
