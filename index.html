@@ -1820,13 +1820,24 @@
     .ex-ghost { width:100%; border:1px solid #e3e8ef; background:#fff; color:#1d2b3e; border-radius:14px;
         padding:14px; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
     .ex-pv { position:relative; margin-bottom:12px; }
-    .ex-pv img { width:100%; border-radius:12px; display:block; border:1px solid #e3e8ef; }
+    /* A thumbnail, not a poster: a full-width card photo pushed the name and
+       number off the bottom of the phone. */
+    .ex-pv img { width:100%; max-height:170px; object-fit:cover; object-position:center top;
+        border-radius:12px; display:block; border:1px solid #e3e8ef; }
+    .ex-shoot .ex-pv { display:inline-block; width:calc(50% - 5px); vertical-align:top; }
+    .ex-shoot .ex-pv:first-child:last-child { width:100%; }
+    .ex-shoot .ex-pv + .ex-pv { margin-left:10px; }
     .ex-pv .side { position:absolute; top:8px; left:8px; background:rgba(23,33,58,.78); color:#fff;
         border-radius:999px; padding:4px 11px; font-size:11px; font-weight:700; }
     .ex-pv button { position:absolute; top:8px; right:8px; border:none; background:rgba(23,33,58,.78);
         color:#fff; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; }
     .ex-busy { display:flex; align-items:center; gap:9px; font-size:13px; color:#0b63ce; font-weight:600;
         background:#eef5ff; border-radius:10px; padding:10px 12px; margin-bottom:12px; }
+    .ex-busy #exBusyTxt { min-width:0; }
+    .ex-busy #exBusyTxt b { font-variant-numeric:tabular-nums; }
+    .ex-busy #exBusyTxt span { display:block; font-weight:500; font-size:11.5px; color:#5c86c4;
+        margin-top:2px; line-height:1.45; }
+    .ex-shoot .ex-busy #exBusyTxt span { color:#86a9dd; }
     .ex-spin { width:15px; height:15px; border:2px solid #cfe0f8; border-top-color:#0b63ce;
         border-radius:50%; animation:exsp .7s linear infinite; }
     @keyframes exsp { to { transform:rotate(360deg) } }
@@ -2129,7 +2140,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbyCLGvtE1N-eIwLYfglSXVbUng9yFI1GTWDYHTTSwh-64W8SQ67CmgazFQ_2VbjeA8c/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbzZnZx7hmF6FkAtPwJvkqnm4Um34L1i4e-1-cZH6ak_Z4XVRh08008h3KhgvwuIpq13/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -3793,10 +3804,10 @@
     }
 
     const EX_LS_PIN = 'wep.expo.pin', EX_LS_STAFF = 'wep.expo.staff', EX_LS_Q = 'wep.expo.queue';
-    let exPin = '', exPhoto = null, exPhotoLink = '', exPicked = new Set();
+    let exPin = '', exPhoto = null, exPhotoRead = null, exPhotoLink = '', exPicked = new Set();
     /* Plenty of cards print the number on one side and the address on the
        other, so both sides can go in and whatever each one gives is merged. */
-    let exSide2 = null, exSide2Link = '';
+    let exSide2 = null, exSide2Read = null, exSide2Link = '';
     let exTab = 'new', exMine = null;
 
     const exClean = v => { const d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; };
@@ -3873,7 +3884,8 @@
                 onclick="document.getElementById('exFile2').click()">
                 <i class="fa-solid fa-rotate"></i> <span id="exBackLbl">Back side</span></button>
             </div>
-            <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
+            <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span>
+              <span id="exBusyTxt">Reading the card&hellip;</span></div>
           </div>
 
           <div class="ex-card">
@@ -4474,36 +4486,68 @@
 
     /* ~1000px wide and under about 200 KB. A 4 MB phone photo would never
        leave a crowded hall. */
-    function exCompress(file, maxW, maxBytes) {
+    /* Making the JPEG used to cost more than it had to: the photo was decoded
+       into a canvas with drawImage and then encoded with toDataURL over and
+       over until it fitted a byte budget - four or five full encodes of a
+       twelve-megapixel picture on a mid-range phone. This decodes once with
+       createImageBitmap (which scales while it decodes, off the main thread
+       where the browser allows it) and encodes with toBlob, which does not
+       block the page. One picture, two sizes, one decode. */
+    async function exBitmap(file) {
+        try {
+            if(window.createImageBitmap)
+                return await createImageBitmap(file, { resizeWidth: 1280, resizeQuality: 'medium' });
+        } catch(e) {}
+        return await exBitmapFallback(file, 1280);
+    }
+
+    function exBitmapFallback(file, maxW) {
         return new Promise((resolve, reject) => {
             const img = new Image(), url = URL.createObjectURL(file);
-            img.onload = () => {
-                URL.revokeObjectURL(url);
-                const scale = Math.min(1, maxW / img.width);
-                const c = document.createElement('canvas');
-                c.width = Math.round(img.width * scale);
-                c.height = Math.round(img.height * scale);
-                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                let q = 0.72, out = c.toDataURL('image/jpeg', q);
-                while(out.length * 0.75 > maxBytes && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }
-                resolve(out);
-            };
+            img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
             img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('bad image')); };
             img.src = url;
         });
     }
 
+    function exEncode(bmp, maxW, q) {
+        const w = bmp.width || bmp.naturalWidth, h = bmp.height || bmp.naturalHeight;
+        const scale = Math.min(1, maxW / w);
+        const c = document.createElement('canvas');
+        c.width = Math.round(w * scale);
+        c.height = Math.round(h * scale);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        return new Promise(resolve => {
+            if(!c.toBlob) return resolve(c.toDataURL('image/jpeg', q));
+            c.toBlob(b => {
+                if(!b) return resolve(c.toDataURL('image/jpeg', q));
+                const fr = new FileReader();
+                fr.onload = () => resolve(fr.result);
+                fr.onerror = () => resolve(c.toDataURL('image/jpeg', q));
+                fr.readAsDataURL(b);
+            }, 'image/jpeg', q);
+        });
+    }
+
     async function exPhotoPicked(file, isBack) {
         try {
-            /* Small text on a small object, over a hall network: 1280px is
-               the point where the print is still readable and the upload is
-               still quick. The scan sends it once and parks it in Drive, so
-               saving the lead afterwards carries only the link. */
-            const img = await exCompress(file, 1280, 190 * 1024);
-            if(isBack) { exSide2 = img; exSide2Link = ''; }
-            else { exPhoto = img; exPhotoLink = ''; }
+            const t0 = Date.now();
+            const bmp = await exBitmap(file);
+            /* The reading copy is made first and sent at once: a visiting card
+               is large print on a small object, so 1000px is well above what
+               the model needs, and it is half the bytes of the copy that is
+               kept. Those bytes are the whole wait on a hall network. */
+            const read = await exEncode(bmp, 1000, 0.58);
+            if(isBack) { exSide2 = read; exSide2Read = read; exSide2Link = ''; }
+            else { exPhoto = read; exPhotoRead = read; exPhotoLink = ''; }
             exPaintSides();
-            exScan(isBack);
+            exScan(isBack, Date.now() - t0);
+            /* and the fuller copy afterwards, which is the one filed in Drive
+               once the lead is saved */
+            const keep = await exEncode(bmp, 1280, 0.72);
+            if(isBack) exSide2 = keep; else exPhoto = keep;
+            try { bmp.close && bmp.close(); } catch(e) {}
+            exPaintSides();
         } catch(e) { toast('Could not read that photo', 'err'); }
     }
 
@@ -4525,25 +4569,30 @@
         }
     }
     function exDropPhoto(back) {
-        if(back) { exSide2 = null; exSide2Link = ''; }
-        else { exPhoto = null; exPhotoLink = ''; }
-        if(back === undefined) { exPhoto = null; exPhotoLink = ''; exSide2 = null; exSide2Link = ''; }
+        if(back) { exSide2 = null; exSide2Read = null; exSide2Link = ''; }
+        else { exPhoto = null; exPhotoRead = null; exPhotoLink = ''; }
+        if(back === undefined) { exPhoto = null; exPhotoRead = null; exPhotoLink = '';
+                                 exSide2 = null; exSide2Read = null; exSide2Link = ''; }
         exPaintSides();
     }
 
     /* Never blocks: the fields stay editable while this runs, and whatever
        the staff member has already typed is left alone. */
-    async function exScan(isBack) {
-        const img = isBack ? exSide2 : exPhoto;
-        if(!img) return;
-        const busy = document.getElementById('exBusy');
-        if(busy) busy.style.display = 'flex';
+    async function exScan(isBack, shrinkMs) {
+        const small = isBack ? exSide2Read : exPhotoRead;
+        const big   = isBack ? exSide2 : exPhoto;
+        if(!small && !big) return;
+        exBusyOn(shrinkMs);
         try {
-            const t0 = Date.now();
-            const d = await apiCall('expo_scan', { image: img, pin: exPin });
-            /* The photo is in Drive now; the lead will carry the link only.
-               The picture stays on screen so the staff can still see it. */
-            if(d && d.photo) { if(isBack) exSide2Link = d.photo; else exPhotoLink = d.photo; }
+            let d = await apiCall('expo_scan', { image: small || big, pin: exPin });
+            /* The small copy is what goes up first, because it is half the
+               bytes on a hall network. Only if that comes back with nothing
+               worth having is the bigger one tried. */
+            if(small && big && (!d || d.error || (!d.name && !d.phone && !d.company))) {
+                exBusyNote('Looking again, more closely…');
+                try { d = await apiCall('expo_scan',
+                        { image: big, pin: exPin, deep: true }); } catch(e) {}
+            }
             if(d && !d.error) {
                 /* Plenty of cards print only the firm - a sweet shop, a
                    workshop - with no person on them at all. The firm is who
@@ -4566,8 +4615,39 @@
             }
         } catch(e) {
             toast('Offline — type the details, the photo goes with it', 'err');
-        } finally { if(busy) busy.style.display = 'none'; }
+        } finally { exBusyOff(); }
     }
+
+    /* A count of seconds is worth more than a spinner: it tells the staff
+       member whether to wait, and the line under it says they need not. */
+    let exBusyTimer = null;
+    function exBusyOn(shrinkMs) {
+        const busy = document.getElementById('exBusy');
+        if(!busy) return;
+        busy.style.display = 'flex';
+        const t0 = Date.now() - (shrinkMs || 0);
+        const txt = document.getElementById('exBusyTxt');
+        clearInterval(exBusyTimer);
+        const tick = () => {
+            if(!txt) return;
+            txt.innerHTML = 'Reading the card&hellip; <b>' +
+                Math.round((Date.now() - t0) / 1000) + 's</b>' +
+                '<span>Start typing if you like — whatever is still empty gets filled in.</span>';
+        };
+        tick();
+        exBusyTimer = setInterval(tick, 1000);
+    }
+    function exBusyNote(msg) {
+        const txt = document.getElementById('exBusyTxt');
+        if(txt) txt.innerHTML = escapeAsk(msg) +
+            '<span>Start typing if you like — whatever is still empty gets filled in.</span>';
+    }
+    function exBusyOff() {
+        clearInterval(exBusyTimer);
+        const busy = document.getElementById('exBusy');
+        if(busy) busy.style.display = 'none';
+    }
+
     function exFill(id, v) { const el = document.getElementById(id); if(el && v && !el.value.trim()) el.value = v; }
 
     function exPhones(list) {
@@ -4682,7 +4762,7 @@
         const find = document.getElementById('exFind'); if(find) find.value = '';
         exPaintModels();
         exDropPhoto();
-        exSide2 = null; exSide2Link = '';
+        exSide2 = null; exSide2Read = null; exSide2Link = '';
         exPaintSides();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if(say) toast('Cleared', 'ok');
@@ -8938,14 +9018,54 @@
       const b = document.getElementById('installBtn');
       if (b) b.style.display = 'inline-flex';
   });
-  function wepInstallApp() {
-      if (!wepInstall) return;
-      wepInstall.prompt();
-      wepInstall.userChoice.then(function () {
-          wepInstall = null;
+  /* An iPhone never fires that event: there is no install prompt on iOS at
+     all, and the only way in is Share -> Add to Home Screen. So the button
+     is shown there too and explains the three taps. */
+  const wepIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                 (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const wepStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                        window.navigator.standalone === true;
+  if (wepIOS && !wepStandalone) {
+      window.addEventListener('load', function () {
           const b = document.getElementById('installBtn');
-          if (b) b.style.display = 'none';
+          if (b) b.style.display = 'inline-flex';
       });
+  }
+
+  function wepInstallApp() {
+      if (wepInstall) {
+          wepInstall.prompt();
+          wepInstall.userChoice.then(function () {
+              wepInstall = null;
+              const b = document.getElementById('installBtn');
+              if (b) b.style.display = 'none';
+          });
+          return;
+      }
+      if (wepIOS && !window.Swal) {
+          if (window.toast) toast('Tap Share, then "Add to Home Screen"', 'ok');
+          return;
+      }
+      if (wepIOS) {
+          Swal.fire({
+              title: 'Add to Home Screen',
+              html: '<div style="text-align:left; font-size:14.5px; line-height:1.75;">' +
+                    '<p style="margin:0 0 10px; color:#6b7a90;">An iPhone has no install button of ' +
+                    'its own. Three taps and it behaves exactly like an app:</p>' +
+                    '<p style="margin:0 0 6px;"><b>1.</b> Tap <b>Share</b> &mdash; the square with ' +
+                    'the arrow going up, at the bottom of Safari.</p>' +
+                    '<p style="margin:0 0 6px;"><b>2.</b> Scroll down and tap ' +
+                    '<b>Add to Home Screen</b>.</p>' +
+                    '<p style="margin:0 0 10px;"><b>3.</b> Tap <b>Add</b>.</p>' +
+                    '<p style="margin:0; color:#6b7a90; font-size:13px;">The wepsol icon appears on ' +
+                    'the home screen and opens full screen, with no address bar.</p></div>',
+              confirmButtonText: 'Got it'
+          });
+          return;
+      }
+      if (window.Swal) Swal.fire('Install from the browser menu',
+          'Open this page in Chrome and choose "Install app" from the menu.', 'info');
+      else if (window.toast) toast('Use the browser menu \u2192 Install app', 'ok');
   }
   window.addEventListener('appinstalled', function () {
       const b = document.getElementById('installBtn');
