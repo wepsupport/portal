@@ -1667,6 +1667,25 @@
         padding:4px 9px; font-size:11.5px; font-weight:700; font-family:inherit; cursor:pointer;
         margin-left:7px; vertical-align:middle; }
     .ex-copy.ok { background:#e6f7f1; border-color:#bfe9cd; color:#00835f; }
+    .ex-send { border:none; background:#25D366; color:#fff; border-radius:9px; padding:8px 13px;
+        font-size:12.5px; font-weight:700; font-family:inherit; cursor:pointer; }
+    .ex-send.again { background:#fff; color:#00835f; border:1px solid #bfe9cd; }
+    .ex-runbtn { width:100%; border:none; background:#25D366; color:#fff; border-radius:13px;
+        padding:15px; font-size:15px; font-weight:800; font-family:inherit; cursor:pointer;
+        margin-bottom:12px; display:flex; align-items:center; justify-content:center; gap:9px; }
+    .ex-allsent { background:#e6f7f1; color:#00835f; border-radius:12px; padding:12px 14px;
+        font-size:13px; font-weight:700; margin-bottom:12px; text-align:center; }
+    .ex-run { text-align:center; }
+    .ex-run .step { font-size:11.5px; font-weight:800; color:#9aa7b8; letter-spacing:.6px;
+        text-transform:uppercase; margin-bottom:8px; }
+    .ex-run h4 { margin:0 0 4px; font-size:21px; color:#1d2b3e; }
+    .ex-run p { margin:0 0 14px; font-size:13.5px; color:#6b7a90; }
+    .ex-run .models { display:inline-block; background:#fdeef5; color:#e8117f; border-radius:999px;
+        padding:6px 14px; font-size:12.5px; font-weight:700; margin-bottom:16px; }
+    .ex-run .hint { font-size:11.5px; color:#9aa7b8; margin:12px 0 0; line-height:1.6; }
+    .ex-run .done { font-size:46px; color:#25D366; margin-bottom:10px; }
+    .ex-run .ex-close { border:none; background:none; color:#9aa7b8; font-size:13px; font-family:inherit;
+        margin-top:10px; cursor:pointer; text-decoration:underline; }
     .ex-seg { display:flex; gap:7px; margin-bottom:12px; }
     .ex-seg button { flex:1; border:1px solid #e3e8ef; background:#fff; color:#5a6b85; border-radius:11px;
         padding:11px 6px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
@@ -1713,6 +1732,8 @@
         padding:14px; font-size:15px; font-weight:600; font-family:inherit; cursor:pointer; }
     .ex-pv { position:relative; margin-bottom:12px; }
     .ex-pv img { width:100%; border-radius:12px; display:block; border:1px solid #e3e8ef; }
+    .ex-pv .side { position:absolute; top:8px; left:8px; background:rgba(23,33,58,.78); color:#fff;
+        border-radius:999px; padding:4px 11px; font-size:11px; font-weight:700; }
     .ex-pv button { position:absolute; top:8px; right:8px; border:none; background:rgba(23,33,58,.78);
         color:#fff; width:32px; height:32px; border-radius:50%; font-size:16px; cursor:pointer; }
     .ex-busy { display:flex; align-items:center; gap:9px; font-size:13px; color:#0b63ce; font-weight:600;
@@ -2018,7 +2039,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbzeIQyk_EbkbdxTA53kAkmf-qlc2efqbY1_DjGxp6XatTVHbjSNUlFdlszaZ8kmV7kg/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxEH5h5rspTXvodbPjlNFQ7ML1DNb4gz-dP1J3IAyjlrhcm0Or3FNJAuiJ6vSJDY-Fd/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -3682,6 +3703,9 @@
 
     const EX_LS_PIN = 'wep.expo.pin', EX_LS_STAFF = 'wep.expo.staff', EX_LS_Q = 'wep.expo.queue';
     let exPin = '', exPhoto = null, exPhotoLink = '', exPicked = new Set();
+    /* Plenty of cards print the number on one side and the address on the
+       other, so both sides can go in and whatever each one gives is merged. */
+    let exSide2 = null, exSide2Link = '';
     let exTab = 'new', exMine = null;
 
     const exClean = v => { const d = String(v || '').replace(/[^0-9]/g, ''); return d.length > 10 ? d.slice(-10) : d; };
@@ -3749,9 +3773,13 @@
           </div>
           <div class="ex-card">
             <input type="file" id="exFile" accept="image/*" capture="environment" style="display:none;">
+            <input type="file" id="exFile2" accept="image/*" capture="environment" style="display:none;">
             <div id="exPv"></div>
             <button class="ex-big dark" onclick="document.getElementById('exFile').click()">
               <i class="fa-solid fa-camera"></i> <span id="exScanLbl">Scan visiting card</span></button>
+            <button class="ex-ghost" id="exBackBtn" style="display:none; margin-bottom:10px;"
+              onclick="document.getElementById('exFile2').click()">
+              <i class="fa-solid fa-rotate"></i> <span id="exBackLbl">Add the back of the card</span></button>
 
           </div>
           <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
@@ -3782,6 +3810,8 @@
         exPaintCats(); exPaintModels();
         const f = document.getElementById('exFile');
         if(f) f.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x); };
+        const f2 = document.getElementById('exFile2');
+        if(f2) f2.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x, true); };
         exPaintQueue();
         if(navigator.onLine && exQueue().length) exSync();
     }
@@ -3821,6 +3851,7 @@
 
     async function exFetchMine(force) {
         if(exMine && !force) { exPaintMine(); return; }
+        if(exJustSaved.length) { exMine = exMine || { leads: [], tally: {}, days: [] }; exPaintMine(); }
         try {
             exMine = await apiCall('expo_mine', { pin: exPin, staff: exStaff() });
             exPaintMine();
@@ -3843,7 +3874,11 @@
         if(!box || !exMine) return;
         if(exTab === 'stats') return exPaintStats(box);
 
-        const all = exMine.leads || [];
+        /* Whatever the server knows, plus anything saved in this session that
+           it has not sent back yet. Matched on lead number so nothing shows
+           twice once the write lands. */
+        const known = new Set((exMine.leads || []).map(l => l.leadNo));
+        const all = exJustSaved.filter(l => !known.has(l.leadNo)).concat(exMine.leads || []);
         const list = exSeg === 'all' ? all
                    : exSeg === 'sold' ? all.filter(l => l.deal === 'Converted')
                    : all.filter(l => l.deal !== 'Converted');
@@ -3868,6 +3903,7 @@
               `<button type="button" class="${exSeg === x[0] ? 'on' : ''}"
                  onclick="exSetSeg('${x[0]}')">${x[1]} <i>${x[2]}</i></button>`).join('')}
           </div>` +
+          exPendingBar(all) +
           (list.length ? '' : `<div class="ex-empty">Nothing ${exSeg === 'sold' ? 'sold yet' : 'open here'}.</div>`) +
           list.map(l => {
               const d = EX_DEAL[l.deal] || EX_DEAL.Open;
@@ -3887,9 +3923,13 @@
                    Sold: ${escapeAsk(l.soldModel) || '&mdash;'}${l.advance ? ' &middot; advance ' + exMoney(l.advance) : ''}</div>` : ''}
                 <div class="m" style="color:#9aa7b8;">${escapeAsk(l.leadNo)} &middot; ${escapeAsk(l.when)}</div>
                 <div class="go">
-                  <span class="wa ${l.waStatus === 'Sent' ? 'yes' : 'no'}">
-                    <i class="fa-brands fa-whatsapp"></i>
-                    ${l.waStatus === 'Sent' ? 'Thank-you sent' : 'Not sent yet'}</span>
+                  ${exClean(l.phone).length === 10
+                    ? `<button type="button" class="ex-send ${l.waStatus === 'Sent' ? 'again' : ''}"
+                         onclick="event.stopPropagation(); exSendOne('${escapeAsk(l.leadNo)}')">
+                         <i class="fa-brands fa-whatsapp"></i>
+                         ${l.waStatus === 'Sent' ? 'Send again' : 'Send thank-you'}</button>`
+                    : `<span class="wa no">No number</span>`}
+                  ${l.waStatus === 'Sent' ? `<span class="wa yes">Sent</span>` : ''}
                   <span>Update <i class="fa-solid fa-arrow-right"></i></span>
                 </div>
               </div>`;
@@ -3898,6 +3938,92 @@
 
     const exMoney = n => '\u20b9' + Number(n || 0).toLocaleString('en-IN');
     function exSetSeg(k) { exSeg = k; exPaintMine(); }
+
+    /* ---- sending the thank-yous ----
+       WhatsApp has no way to send twenty messages from a link; each one opens
+       the chat with the text ready and the person presses send. So the point
+       of this is to make that one tap per visitor and nothing else: the run
+       sheet holds the whole pending list, opens the next chat, marks it, and
+       moves on. No hunting through the list, no deciding who is left. */
+
+    const exSendable = l => exClean(l.phone).length === 10;
+    const exPending = all => all.filter(l => l.waStatus !== 'Sent' && exSendable(l));
+
+    function exPendingBar(all) {
+        const n = exPending(all).length;
+        if(!n) return all.length
+            ? `<div class="ex-allsent"><i class="fa-solid fa-circle-check"></i>
+                 Everyone has been thanked.</div>` : '';
+        return `<button type="button" class="ex-runbtn" onclick="exRunStart()">
+                  <i class="fa-brands fa-whatsapp"></i>
+                  Send thank-you to ${n} ${n === 1 ? 'person' : 'people'}
+                  <i class="fa-solid fa-arrow-right"></i></button>`;
+    }
+
+    let exRun = { list: [], at: 0 };
+
+    function exAllLeads() {
+        const known = new Set((exMine && exMine.leads || []).map(l => l.leadNo));
+        return exJustSaved.filter(l => !known.has(l.leadNo)).concat((exMine && exMine.leads) || []);
+    }
+
+    function exRunStart() {
+        /* oldest first, so the person who came at ten in the morning is not
+           still waiting at six in the evening */
+        exRun = { list: exPending(exAllLeads()).slice().reverse(), at: 0 };
+        exRunPaint();
+    }
+
+    function exRunPaint() {
+        const l = exRun.list[exRun.at];
+        if(!l) {
+            exSheet(`<div class="ex-run">
+                <div class="done"><i class="fa-solid fa-circle-check"></i></div>
+                <h4>All done</h4>
+                <p>${exRun.list.length} thank-you message${exRun.list.length === 1 ? '' : 's'} sent.</p>
+                <button class="ex-big" onclick="exCloseSheet(); exPaintMine();">Close</button>
+              </div>`);
+            return;
+        }
+        const left = exRun.list.length - exRun.at;
+        exSheet(`<div class="ex-run">
+            <div class="step">${exRun.at + 1} of ${exRun.list.length}</div>
+            <h4>${escapeAsk(l.name) || '(no name)'}</h4>
+            <p>${escapeAsk(l.company) || ''}${l.company && l.phone ? ' &middot; ' : ''}${escapeAsk(l.phone)}</p>
+            ${l.interested ? `<div class="models">${escapeAsk(l.interested)}</div>` : ''}
+            <button class="ex-big wa" onclick="exRunSend()">
+              <i class="fa-brands fa-whatsapp"></i> Open WhatsApp &amp; send</button>
+            <button class="ex-ghost" onclick="exRunSkip()">Skip this one</button>
+            <p class="hint">WhatsApp opens with the message ready — press send, come back,
+               and the next ${left > 1 ? 'of the ' + (left - 1) + ' remaining ' : ''}is here.</p>
+            <button class="ex-close" onclick="exCloseSheet()">Close</button>
+          </div>`);
+    }
+
+    function exRunSend() {
+        const l = exRun.list[exRun.at];
+        if(!l) return;
+        /* opened from this tap, so the browser allows it */
+        window.open(exWaLink(l.name, l.phone, l.interested), '_blank');
+        exMarkSent(l);
+        exRun.at++;
+        exRunPaint();
+    }
+    function exRunSkip() { exRun.at++; exRunPaint(); }
+
+    function exMarkSent(l) {
+        l.waStatus = 'Sent';
+        if(l.leadNo && !l._pending) apiCall('expo_wa', { leadNo: l.leadNo, sent: true }).catch(() => {});
+        exRetally();
+    }
+
+    function exSendOne(leadNo) {
+        const l = exAllLeads().filter(x => x.leadNo === leadNo)[0];
+        if(!l) return;
+        window.open(exWaLink(l.name, l.phone, l.interested), '_blank');
+        exMarkSent(l);
+        exPaintMine();
+    }
 
     /* Copy the number. navigator.clipboard needs a secure origin and is not
        there on every stall phone, so there is a plain fallback. */
@@ -4133,36 +4259,57 @@
         });
     }
 
-    async function exPhotoPicked(file) {
+    async function exPhotoPicked(file, isBack) {
         try {
             /* Small text on a small object, over a hall network: 1280px is
                the point where the print is still readable and the upload is
                still quick. The scan sends it once and parks it in Drive, so
                saving the lead afterwards carries only the link. */
-            exPhoto = await exCompress(file, 1280, 190 * 1024);
-            document.getElementById('exPv').innerHTML =
-              `<div class="ex-pv"><img src="${exPhoto}" alt="Visiting card"><button onclick="exDropPhoto()">&times;</button></div>`;
-            document.getElementById('exScanLbl').innerText = 'Retake card photo';
-            exScan();
+            const img = await exCompress(file, 1280, 190 * 1024);
+            if(isBack) { exSide2 = img; exSide2Link = ''; }
+            else { exPhoto = img; exPhotoLink = ''; }
+            exPaintSides();
+            exScan(isBack);
         } catch(e) { toast('Could not read that photo', 'err'); }
     }
-    function exDropPhoto() {
-        exPhoto = null; exPhotoLink = '';
-        const pv = document.getElementById('exPv'); if(pv) pv.innerHTML = '';
-        const l = document.getElementById('exScanLbl'); if(l) l.innerText = 'Scan visiting card';
+
+    function exPaintSides() {
+        const pv = document.getElementById('exPv');
+        if(!pv) return;
+        const shot = (src, back) => src
+            ? `<div class="ex-pv"><img src="${src}" alt="Visiting card">
+                 <span class="side">${back ? 'Back' : 'Front'}</span>
+                 <button onclick="exDropPhoto(${back ? 'true' : 'false'})">&times;</button></div>` : '';
+        pv.innerHTML = shot(exPhoto, false) + shot(exSide2, true);
+        const lbl = document.getElementById('exScanLbl');
+        if(lbl) lbl.innerText = exPhoto ? 'Retake card photo' : 'Scan visiting card';
+        const back = document.getElementById('exBackBtn');
+        if(back) {
+            back.style.display = exPhoto ? 'block' : 'none';
+            document.getElementById('exBackLbl').innerText =
+                exSide2 ? 'Retake the back' : 'Add the back of the card';
+        }
+    }
+    function exDropPhoto(back) {
+        if(back) { exSide2 = null; exSide2Link = ''; }
+        else { exPhoto = null; exPhotoLink = ''; }
+        if(back === undefined) { exPhoto = null; exPhotoLink = ''; exSide2 = null; exSide2Link = ''; }
+        exPaintSides();
     }
 
     /* Never blocks: the fields stay editable while this runs, and whatever
        the staff member has already typed is left alone. */
-    async function exScan() {
-        if(!exPhoto) return;
+    async function exScan(isBack) {
+        const img = isBack ? exSide2 : exPhoto;
+        if(!img) return;
         const busy = document.getElementById('exBusy');
         if(busy) busy.style.display = 'flex';
         try {
             const t0 = Date.now();
-            const d = await apiCall('expo_scan', { image: exPhoto, pin: exPin });
-            /* The photo is in Drive now; the lead will carry the link only. */
-            if(d && d.photo) { exPhotoLink = d.photo; exPhoto = null; }
+            const d = await apiCall('expo_scan', { image: img, pin: exPin });
+            /* The photo is in Drive now; the lead will carry the link only.
+               The picture stays on screen so the staff can still see it. */
+            if(d && d.photo) { if(isBack) exSide2Link = d.photo; else exPhotoLink = d.photo; }
             if(d && !d.error) {
                 exFill('exName', d.name); exFill('exPhone', d.phone);
                 exFill('exCompany', d.company); exFill('exEmail', d.email);
@@ -4173,8 +4320,9 @@
                    their own, so they seed the notes. */
                 const extra = [d.designation, d.city].filter(Boolean).join(', ');
                 if(extra) exFill('exNotes', extra);
-                toast((d.name || d.phone) ? 'Card read — check the details'
-                                          : 'Card read, but little on it', 'ok');
+                toast(isBack ? 'Back of the card read'
+                     : (d.name || d.phone) ? 'Card read — check the details'
+                                           : 'Card read, but little on it', 'ok');
             } else {
                 toast('Could not read the card, please type it', 'err');
             }
@@ -4205,32 +4353,64 @@
             notes: document.getElementById('exNotes').value.trim(),
             staff: exStaff(),
             capturedAt: new Date().toISOString(),
-            photo: exPhotoLink || '',
+            photo: [exPhotoLink, exSide2Link].filter(Boolean).join('\n'),
             image: exPhotoLink ? '' : (exPhoto || ''),
+            image2: exSide2Link ? '' : (exSide2 || ''),
             pin: exPin
         };
     }
 
-    async function exSubmit(thenWa) {
+    /* Saving does not wait for the sheet. The visitor is standing there and
+       the next one is behind them, so the lead goes into this session's own
+       list at once, the form clears, and the write happens behind it. If the
+       write fails it drops into the offline queue exactly as before - the
+       staff member never has to know which of the two happened. */
+    let exJustSaved = [];
+
+    function exSubmit(thenWa) {
         const lead = exLead();
         if(!lead.name && !lead.phone && !lead.image && !lead.photo)
             return toast('Add a name, a number or the card', 'err');
         if(thenWa && lead.phone.length !== 10) return toast('A 10-digit number is needed for WhatsApp', 'err');
-        const b1 = document.getElementById('exSave'), b2 = document.getElementById('exSaveWa');
-        b1.disabled = b2.disabled = true;
-        try {
-            const d = await apiCall('expo_save', lead);
-            toast('Lead saved — ' + d.leadNo, 'ok');
-            if(thenWa) exWhatsApp(lead.name, lead.phone, lead.interested.join(', '), d.leadNo);
-            exReset();
-        } catch(e) {
-            if(/password/i.test(e.message || '')) { exPin = ''; localStorage.removeItem(EX_LS_PIN);
-                b1.disabled = b2.disabled = false; return exLockScreen('The password has changed.'); }
+
+        const models = lead.interested.join(', ');
+        const now = new Date();
+        const card = {
+            leadNo: 'saving\u2026', _pending: true,
+            name: lead.name, phone: lead.phone, company: lead.company, email: lead.email,
+            interested: models, notes: lead.notes, staff: lead.staff,
+            when: exNowLabel(now), day: now.toISOString().slice(0, 10),
+            deal: 'Open', soldModel: '', advance: 0, dealRemark: '',
+            waStatus: thenWa ? 'Sent' : 'Not sent'
+        };
+        exJustSaved.unshift(card);          /* newest first */
+        toast('Saved', 'ok');
+        if(thenWa) exWhatsApp(lead.name, lead.phone, models, null);
+        exReset();
+        if(exTab !== 'new') exPaintMine();
+
+        apiCall('expo_save', lead).then(d => {
+            card.leadNo = d.leadNo; card._pending = false;
+            if(thenWa) apiCall('expo_wa', { leadNo: d.leadNo, sent: true }).catch(() => {});
+            if(exTab !== 'new') exPaintMine();
+        }).catch(e => {
+            if(/password/i.test(e.message || '')) {
+                exPin = ''; localStorage.removeItem(EX_LS_PIN);
+                return exLockScreen('The password has changed.');
+            }
             exQueuePush(lead);
-            toast('No network — saved on this phone', 'err');
-            if(thenWa) exWhatsApp(lead.name, lead.phone, lead.interested.join(', '), null);
-            exReset();
-        } finally { b1.disabled = b2.disabled = false; }
+            card._offline = true;
+            toast('No network \u2014 kept on this phone', 'err');
+            if(exTab !== 'new') exPaintMine();
+        });
+    }
+
+    function exNowLabel(d) {
+        const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        let h = d.getHours(), ap = h < 12 ? 'AM' : 'PM';
+        h = h % 12 || 12;
+        return ('0' + d.getDate()).slice(-2) + ' ' + M[d.getMonth()] + ', ' +
+               ('0' + h).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ' ' + ap;
     }
 
     function exReset(say) {
@@ -4241,6 +4421,8 @@
         const find = document.getElementById('exFind'); if(find) find.value = '';
         exPaintModels();
         exDropPhoto();
+        exSide2 = null; exSide2Link = '';
+        exPaintSides();
         window.scrollTo({ top: 0, behavior: 'smooth' });
         if(say) toast('Cleared', 'ok');
     }
