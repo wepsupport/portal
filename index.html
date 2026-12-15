@@ -1610,12 +1610,17 @@
         padding:11px 18px; font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; color:#1d2b3e; }
     .ex-staff button:hover { border-color:#e8117f; color:#e8117f; }
 
-    .ex-who { display:flex; align-items:center; gap:10px; background:#f4f8ff; border:1px solid #d9e6fb;
-        border-radius:12px; padding:10px 14px; margin-bottom:14px; font-size:13px; color:#33465f; }
+    /* One thin line: who is holding the phone, and a way to change it. On a
+       phone every row above the camera button is a row the staff scroll past
+       all day. */
+    .ex-who { display:flex; align-items:center; gap:8px; padding:0 2px 10px; font-size:12.5px;
+        color:#7b8798; }
     .ex-who b { color:#0b63ce; }
-    .ex-who button { margin-left:auto; border:1px solid #cfe0f8; background:#fff; color:#0b63ce;
-        border-radius:9px; padding:7px 12px; font-size:12px; font-weight:600; cursor:pointer; font-family:inherit; }
-    .ex-card { background:#fff; border:1px solid #e3e8ef; border-radius:15px; padding:15px; margin-bottom:12px; }
+    .ex-who button { margin-left:auto; border:none; background:none; color:#0b63ce;
+        padding:4px 2px; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit; }
+    /* the crumb only repeats the title on this screen */
+    .form-container.ex-padded .db-crumb { display:none; }
+    .ex-card { background:#fff; border:1px solid #e3e8ef; border-radius:15px; padding:14px; margin-bottom:11px; }
     .ex-field { margin-bottom:13px; }
     .ex-field:last-child { margin-bottom:0; }
     .ex-field label { display:block; font-size:12px; font-weight:600; color:#6b7a90; margin-bottom:5px; }
@@ -1631,21 +1636,23 @@
     .ex-find { width:100%; border:1px solid #d9dfe7; border-radius:11px; padding:11px 13px;
         font-size:15px; font-family:inherit; margin-bottom:9px; }
     .ex-find:focus { outline:none; border-color:#e8117f; }
-    .ex-models { max-height:270px; overflow-y:auto; border:1px solid #e9edf2; border-radius:12px;
-        background:#fbfcfe; padding:7px; -webkit-overflow-scrolling:touch; }
-    .ex-model { width:100%; display:flex; align-items:center; gap:9px; border:1px solid #e9edf2;
-        background:#fff; border-radius:10px; padding:13px 14px; margin-bottom:6px; cursor:pointer;
-        font-family:inherit; font-size:15px; color:#1d2b3e; text-align:left; }
-    .ex-model:last-child { margin-bottom:0; }
-    .ex-model span { flex:1; font-weight:600; }
-    .ex-model i { font-style:normal; font-size:11px; color:#9aa7b8; background:#eef2f8;
-        border-radius:999px; padding:2px 8px; }
+    .ex-models { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .ex-models.scroll { max-height:50vh; overflow-y:auto; padding:3px; margin:-3px;
+        -webkit-overflow-scrolling:touch; }
+    .ex-model { display:flex; align-items:center; gap:8px; border:1.5px solid #e9edf2;
+        background:#fff; border-radius:12px; padding:13px 12px; cursor:pointer;
+        font-family:inherit; font-size:14.5px; color:#1d2b3e; text-align:left; min-height:52px; }
+    .ex-model span { flex:1; font-weight:600; line-height:1.3; }
+    .ex-model i { display:block; font-style:normal; font-size:10.5px; color:#9aa7b8; font-weight:600;
+        margin-top:2px; }
+    .ex-nomodel { grid-column:1 / -1; }
+    @media (max-width: 360px) { .ex-models { grid-template-columns:1fr; } }
     .ex-model b { width:24px; height:24px; border-radius:50%; background:#eef2f8; color:#5a6b85;
         display:flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
     .ex-model.on { border-color:#e8117f; background:#fdeef5; }
     .ex-model.on b { background:#e8117f; color:#fff; }
     .ex-nomodel { text-align:center; color:#9aa7b8; font-size:13px; padding:18px 8px; }
-    .ex-top { display:flex; gap:7px; margin-bottom:14px; }
+    .ex-top { display:flex; gap:7px; margin-bottom:11px; }
     .ex-toptab { flex:1; border:1px solid #e3e8ef; background:#fff; color:#6b7a90; border-radius:12px;
         padding:12px 8px; font-size:13.5px; font-weight:700; font-family:inherit; cursor:pointer; }
     .ex-toptab.on { background:#e8117f; border-color:#e8117f; color:#fff; }
@@ -1686,6 +1693,42 @@
     .ex-run .done { font-size:46px; color:#25D366; margin-bottom:10px; }
     .ex-run .ex-close { border:none; background:none; color:#9aa7b8; font-size:13px; font-family:inherit;
         margin-top:10px; cursor:pointer; text-decoration:underline; }
+    /* the camera card */
+    .ex-shoot { background:#17213a; border-radius:16px; padding:10px; margin-bottom:11px; }
+    .ex-shootrow { display:flex; gap:9px; }
+    .ex-shot { flex:1; border:none; background:#263450; color:#fff; border-radius:12px; padding:15px 10px;
+        font-size:15px; font-weight:700; font-family:inherit; cursor:pointer; display:flex;
+        align-items:center; justify-content:center; gap:9px; min-height:52px; }
+    .ex-shot.alt { flex:0 0 42%; background:transparent; border:1.5px solid #3b4c6b; color:#c7d3e6;
+        font-size:13.5px; }
+    .ex-shoot .ex-busy { background:#263450; color:#9ec6ff; margin:10px 0 0; }
+    .ex-shoot .ex-spin { border-color:#3b4c6b; border-top-color:#9ec6ff; }
+    .ex-shoot .ex-pv { margin-bottom:10px; }
+    .ex-shoot .ex-pv img { border-color:#263450; }
+
+    .ex-lbl { display:block; font-size:12px; font-weight:700; color:#6b7a90; margin-bottom:8px; }
+    .ex-more { width:100%; display:flex; align-items:center; justify-content:space-between;
+        border:1px solid #e3e8ef; background:#fff; color:#5a6b85; border-radius:13px; padding:14px 16px;
+        font-size:14px; font-weight:600; font-family:inherit; cursor:pointer; margin-bottom:12px; }
+    .ex-more i { transition:transform .2s; color:#9aa7b8; }
+    .ex-more.on { border-radius:13px 13px 0 0; margin-bottom:0; border-bottom-color:transparent; }
+    .ex-more.on i { transform:rotate(180deg); }
+    .ex-more.on + .ex-card { border-radius:0 0 13px 13px; border-top:none; }
+
+    /* the bar that is always under your thumb */
+    .ex-tail { height:4px; }
+    .form-container.ex-padded { padding-bottom:104px; }
+    .ex-bar { position:fixed; left:0; right:0; bottom:0; z-index:40; display:flex; gap:9px;
+        background:rgba(255,255,255,.96); backdrop-filter:blur(8px); border-top:1px solid #e6eaef;
+        padding:11px 14px calc(11px + env(safe-area-inset-bottom)); }
+    .ex-barbtn { flex:1; border:none; background:#e8117f; color:#fff; border-radius:13px; padding:15px 10px;
+        font-size:15.5px; font-weight:800; font-family:inherit; cursor:pointer; min-height:54px; }
+    .ex-barbtn.wa { background:#25D366; display:flex; align-items:center; justify-content:center; gap:8px; }
+    .ex-barbtn:disabled { opacity:.5; }
+    .ex-barclear { flex:none; width:54px; border:1px solid #e3e8ef; background:#fff; color:#8c97a8;
+        border-radius:13px; font-size:16px; cursor:pointer; }
+    /* room so the bar never sits on top of the last field */
+    #viewFormPage .ex-bar ~ *, .ex-barpad { height:0; }
     .ex-seg { display:flex; gap:7px; margin-bottom:12px; }
     .ex-seg button { flex:1; border:1px solid #e3e8ef; background:#fff; color:#5a6b85; border-radius:11px;
         padding:11px 6px; font-size:13px; font-weight:700; font-family:inherit; cursor:pointer; }
@@ -2373,6 +2416,7 @@
         document.querySelector('.form-container').classList.add('db-wide');
         document.querySelector('.form-container').classList.remove('mn-flush');
         document.querySelector('.form-container').classList.remove('rp-wide');
+        document.querySelector('.form-container').classList.remove('ex-padded');
         document.querySelector('.form-container').classList.remove('rp-full');
         window.scrollTo(0, 0);
         const trail = crumbs.map(c => c[1]
@@ -3771,42 +3815,66 @@
             <span id="exPendTxt"></span>
             <button onclick="exSync()">Sync now</button>
           </div>
-          <div class="ex-card">
+          <div class="ex-shoot">
             <input type="file" id="exFile" accept="image/*" capture="environment" style="display:none;">
             <input type="file" id="exFile2" accept="image/*" capture="environment" style="display:none;">
             <div id="exPv"></div>
-            <button class="ex-big dark" onclick="document.getElementById('exFile').click()">
-              <i class="fa-solid fa-camera"></i> <span id="exScanLbl">Scan visiting card</span></button>
-            <button class="ex-ghost" id="exBackBtn" style="display:none; margin-bottom:10px;"
-              onclick="document.getElementById('exFile2').click()">
-              <i class="fa-solid fa-rotate"></i> <span id="exBackLbl">Add the back of the card</span></button>
-
+            <div class="ex-shootrow">
+              <button class="ex-shot" onclick="document.getElementById('exFile').click()">
+                <i class="fa-solid fa-camera"></i> <span id="exScanLbl">Scan card</span></button>
+              <button class="ex-shot alt" id="exBackBtn" style="display:none;"
+                onclick="document.getElementById('exFile2').click()">
+                <i class="fa-solid fa-rotate"></i> <span id="exBackLbl">Back side</span></button>
+            </div>
+            <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
           </div>
-          <div class="ex-busy" id="exBusy" style="display:none;"><span class="ex-spin"></span> Reading the card&hellip;</div>
+
           <div class="ex-card">
             <div class="ex-field"><label for="exName">Visitor name</label>
               <input type="text" id="exName" autocomplete="off" placeholder="Name on the card"></div>
-            <div class="ex-field"><label for="exPhone">Mobile number</label>
+            <div class="ex-field" style="margin-bottom:0;"><label for="exPhone">Mobile number</label>
               <input type="tel" id="exPhone" inputmode="numeric" autocomplete="off" placeholder="10 digits">
               <div class="ex-alt" id="exAltPhones" style="display:none;"></div></div>
+          </div>
+
+          <div class="ex-card">
+            <label class="ex-lbl">Interested in</label>
+            <div id="exPickedRow" class="ex-chips" style="margin-bottom:10px; display:none;"></div>
+            <div class="ex-tabs" id="exTabs"></div>
+            <input type="text" class="ex-find" id="exFind" placeholder="Type to find a model&hellip;"
+                   autocomplete="off" oninput="exPaintModels()">
+            <div class="ex-models" id="exModels"></div>
+          </div>
+
+          <!-- Company, email and notes are filled in by the scan more often
+               than they are typed, so they stay out of the way until they
+               have something in them or somebody asks for them. -->
+          <button type="button" class="ex-more" id="exMoreBtn" onclick="exToggleMore()">
+            <span>Company, email, notes</span><i class="fa-solid fa-chevron-down"></i></button>
+          <div class="ex-card" id="exMore" style="display:none;">
             <div class="ex-field"><label for="exCompany">Company</label>
               <input type="text" id="exCompany" autocomplete="off" placeholder="Firm name"></div>
             <div class="ex-field"><label for="exEmail">Email</label>
               <input type="text" id="exEmail" inputmode="email" autocomplete="off" placeholder="Optional"></div>
-            <div class="ex-field"><label>Interested in</label>
-              <div id="exPickedRow" class="ex-chips" style="margin-bottom:9px; display:none;"></div>
-              <div class="ex-tabs" id="exTabs"></div>
-              <input type="text" class="ex-find" id="exFind" placeholder="Type to find a model&hellip;"
-                     autocomplete="off" oninput="exPaintModels()">
-              <div class="ex-models" id="exModels"></div></div>
-            <div class="ex-field"><label for="exNotes">Notes</label>
+            <div class="ex-field" style="margin-bottom:0;"><label for="exNotes">Notes</label>
               <textarea id="exNotes" placeholder="Anything worth remembering"></textarea></div>
           </div>
-          <button class="ex-big" id="exSave" onclick="exSubmit(false)">Save lead</button>
-          <button class="ex-big wa" id="exSaveWa" onclick="exSubmit(true)">Save &amp; send WhatsApp</button>
-          <button class="ex-ghost" onclick="exReset(true)">Clear form</button>`, openExpoView);
+
+          <div class="ex-tail"></div>
+
+          <!-- The two things you came here to press, always within a thumb,
+               whatever is open above them. -->
+          <div class="ex-bar">
+            <button class="ex-barbtn" id="exSave" onclick="exSubmit(false)">Save</button>
+            <button class="ex-barbtn wa" id="exSaveWa" onclick="exSubmit(true)">
+              <i class="fa-brands fa-whatsapp"></i> Save &amp; send</button>
+            <button class="ex-barclear" onclick="exReset(true)" aria-label="Clear the form">
+              <i class="fa-solid fa-eraser"></i></button>
+          </div>`, openExpoView);
 
         exPicked = new Set(); exPhoto = null; exCat = 0;
+        /* room under the last field so the fixed bar never covers it */
+        document.querySelector('.form-container').classList.add('ex-padded');
         exPaintCats(); exPaintModels();
         const f = document.getElementById('exFile');
         if(f) f.onchange = e => { const x = e.target.files && e.target.files[0]; e.target.value = ''; if(x) exPhotoPicked(x); };
@@ -3834,7 +3902,9 @@
         exTab = which;
         if(which === 'new') return exFormScreen();
         exListScreen(which);
-        exFetchMine();
+        exFetchMine(exMine ? false : undefined);
+        /* and a quiet refresh behind whatever was shown */
+        if(exMine) setTimeout(() => exFetchMine(true), 50);
     }
 
     function exListScreen(which) {
@@ -3849,13 +3919,29 @@
         if(exMine) exPaintMine();
     }
 
+    const EX_LS_MINE = 'wep.expo.mine';
+
     async function exFetchMine(force) {
         if(exMine && !force) { exPaintMine(); return; }
-        if(exJustSaved.length) { exMine = exMine || { leads: [], tally: {}, days: [] }; exPaintMine(); }
+        /* Yesterday's answer is a better first paint than a spinner: the list
+           appears at once and quietly corrects itself a second later. */
+        if(!exMine) {
+            try {
+                const cached = JSON.parse(localStorage.getItem(EX_LS_MINE) || 'null');
+                if(cached && cached.staff === exStaff() && cached.data) exMine = cached.data;
+            } catch(e) {}
+        }
+        if(exMine || exJustSaved.length) {
+            exMine = exMine || { leads: [], tally: {}, days: [] };
+            exPaintMine();
+        }
         try {
             exMine = await apiCall('expo_mine', { pin: exPin, staff: exStaff() });
+            try { localStorage.setItem(EX_LS_MINE,
+                JSON.stringify({ staff: exStaff(), at: Date.now(), data: exMine })); } catch(e) {}
             exPaintMine();
         } catch(e) {
+            if(exMine && (exMine.leads || []).length) { exPaintMine(); return; }
             const box = document.getElementById('exMineBox');
             if(box) box.innerHTML = `<div class="ex-empty">Could not load your leads.
               <br><button class="ex-ghost" style="margin-top:12px;" onclick="exFetchMine(true)">Try again</button></div>`;
@@ -4214,14 +4300,34 @@
             ? cats.reduce((a, c) => a.concat(c.items.map(m => ({ m: m, c: c.name }))), [])
                   .filter(x => (x.m + ' ' + x.c).toLowerCase().indexOf(term) > -1)
             : (cats[exCat] ? cats[exCat].items.map(m => ({ m: m, c: cats[exCat].name })) : []);
+        /* Two across, so a dozen models fit on a phone screen without a
+           scroller inside a scroller. Only a very long list gets its own
+           scroll, and then it is tall enough to be obvious. */
+        host.className = 'ex-models' + (list.length > 12 ? ' scroll' : '');
         host.innerHTML = list.length ? list.map(x =>
             `<button type="button" class="ex-model${exPicked.has(x.m) ? ' on' : ''}"
                onclick="exPick('${escapeAsk(x.m)}')">
-               <span>${escapeAsk(x.m)}</span>
-               ${term ? `<i>${escapeAsk(x.c)}</i>` : ''}
+               <span>${escapeAsk(x.m)}${term ? `<i>${escapeAsk(x.c)}</i>` : ''}</span>
                <b>${exPicked.has(x.m) ? '&#10003;' : '+'}</b></button>`).join('')
             : '<div class="ex-nomodel">Nothing matches that.</div>';
         exPaintPicked();
+    }
+
+    function exToggleMore(open) {
+        const box = document.getElementById('exMore'), btn = document.getElementById('exMoreBtn');
+        if(!box || !btn) return;
+        const show = open === undefined ? box.style.display === 'none' : !!open;
+        box.style.display = show ? 'block' : 'none';
+        btn.classList.toggle('on', show);
+    }
+    /* If the card gave us a company or an email, the panel opens itself -
+       nobody should have to go looking for what was just filled in. */
+    function exMoreIfFilled() {
+        const any = ['exCompany', 'exEmail', 'exNotes'].some(id => {
+            const el = document.getElementById(id);
+            return el && el.value.trim();
+        });
+        if(any) exToggleMore(true);
     }
 
     function exPick(m) {
@@ -4320,6 +4426,7 @@
                    their own, so they seed the notes. */
                 const extra = [d.designation, d.city].filter(Boolean).join(', ');
                 if(extra) exFill('exNotes', extra);
+                exMoreIfFilled();
                 toast(isBack ? 'Back of the card read'
                      : (d.name || d.phone) ? 'Card read — check the details'
                                            : 'Card read, but little on it', 'ok');
@@ -4418,6 +4525,7 @@
             const el = document.getElementById(id); if(el) el.value = '';
         });
         exPicked.clear();
+        exToggleMore(false);
         const find = document.getElementById('exFind'); if(find) find.value = '';
         exPaintModels();
         exDropPhoto();
