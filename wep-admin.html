@@ -1329,7 +1329,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbzeIQyk_EbkbdxTA53kAkmf-qlc2efqbY1_DjGxp6XatTVHbjSNUlFdlszaZ8kmV7kg/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbxEH5h5rspTXvodbPjlNFQ7ML1DNb4gz-dP1J3IAyjlrhcm0Or3FNJAuiJ6vSJDY-Fd/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1949,8 +1949,10 @@
               (l.notes ? '<br>' + pwEsc(l.notes) : '') + '</div>' +
             '<div class="pwq-line" style="color:#9aa7b8; margin-top:4px;">' +
               (pwEsc(l.staff) || '&mdash;') + ' &middot; ' + pwEsc(l.when) +
-              (l.photo ? ' &middot; <a href="' + pwEsc(l.photo) + '" target="_blank" rel="noopener" ' +
-                 'style="color:#0984e3;">card</a>' : '') + '</div>' +
+              (l.photo ? String(l.photo).split(/\n/).filter(String).map(function(u, i) {
+                   return ' &middot; <a href="' + pwEsc(u) + '" target="_blank" rel="noopener" ' +
+                          'style="color:#0984e3;">' + (i ? 'back' : 'card') + '</a>';
+                 }).join('') : '') + '</div>' +
             (l.deal === 'Converted'
             ? '<div class="pwq-line" style="color:#00835f; margin-top:5px;"><b>Sold</b> ' +
               (pwEsc(l.soldModel) || '&mdash;') +
@@ -4336,7 +4338,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-04-sv18";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-15-sv19";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
