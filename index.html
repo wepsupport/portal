@@ -2140,7 +2140,7 @@
 
     // ===================== GITHUB API CONFIGURATION =====================
     // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-    const API_URL = "https://script.google.com/macros/s/AKfycbzZnZx7hmF6FkAtPwJvkqnm4Um34L1i4e-1-cZH6ak_Z4XVRh08008h3KhgvwuIpq13/exec";
+    const API_URL = "https://script.google.com/macros/s/AKfycbw1eV-acAMO5LMFIbOUDejimXjxwnpDSW3qmERAcrH5AE9Ywxr6JS7V1lZjEU6gz5BR/exec";
 
     async function apiCall(action, params = {}) {
         try {
@@ -4038,8 +4038,8 @@
     /* Typed with or without spaces and dashes - "bp2100" finds "BP-2100". */
     function exMatch(l, q) {
         if(!q) return true;
-        const blob = [l.name, l.company, l.phone, l.interested, l.leadNo, l.email, l.notes, l.soldModel]
-                     .filter(Boolean).join(' ').toLowerCase();
+        const blob = [l.name, l.company, l.phone, l.interested, l.leadNo, l.email, l.notes,
+                      l.soldModel, l.receipt].filter(Boolean).join(' ').toLowerCase();
         const flat = blob.replace(/[^a-z0-9]/g, ''), qf = q.replace(/[^a-z0-9]/g, '');
         return blob.indexOf(q) > -1 || (!!qf && flat.indexOf(qf) > -1);
     }
@@ -4068,6 +4068,7 @@
           <div class="ex-mini">
             <div><b>${all.length}</b><span>captured</span></div>
             <div><b style="color:#00835f;">${t.converted || soldN}</b><span>sold</span></div>
+            <div><b>${exMoney(t.value || 0)}</b><span>deal value</span></div>
             <div><b>${exMoney(t.advance || 0)}</b><span>advance</span></div>
           </div>
           <div class="ex-look">
@@ -4147,7 +4148,10 @@
               : ''}</div>
             ${l.interested ? `<div class="m"><b>${escapeAsk(l.interested)}</b></div>` : ''}
             ${l.deal === 'Converted' ? `<div class="m" style="color:#00835f;">
-               Sold: ${escapeAsk(l.soldModel) || '&mdash;'}${l.advance ? ' &middot; advance ' + exMoney(l.advance) : ''}</div>` : ''}
+               Sold: ${escapeAsk(l.soldModel) || '&mdash;'}${l.dealValue
+                 ? ' &middot; <b>' + exMoney(l.dealValue) + '</b>' : ''}${l.advance
+                 ? ' &middot; advance ' + exMoney(l.advance) : ''}${l.receipt
+                 ? ' &middot; receipt ' + escapeAsk(l.receipt) : ''}</div>` : ''}
             <div class="m" style="color:#9aa7b8;">${escapeAsk(l.leadNo)} &middot; ${escapeAsk(exTimeOnly(l.when))}</div>
             <div class="go">
               ${exClean(l.phone).length === 10
@@ -4280,8 +4284,11 @@
     function exDealBox(leadNo) {
         const l = (exMine.leads || []).filter(x => x.leadNo === leadNo)[0];
         if(!l) return;
+        /* Everything they were interested in, plus anything already written
+           against the deal - a second product is usually one of those. */
         const models = [...new Set((l.interested || '').split(/,\s*/).filter(Boolean)
-                        .concat(l.soldModel ? [l.soldModel] : []))];
+                        .concat((l.soldModel || '').split(/,\s*/).filter(Boolean)))];
+        const sold = new Set((l.soldModel || '').split(/,\s*/).filter(Boolean).map(exKey));
         const html = `
           <div class="ex-deal">
             <h4>${escapeAsk(l.name || l.company) || l.leadNo}</h4>
@@ -4293,16 +4300,23 @@
                    onclick="exDealPick(this)">${EX_DEAL[k][0]}</button>`).join('')}
             </div>
             <div id="exSold" style="display:${l.deal === 'Converted' ? 'block' : 'none'};">
-              <label style="margin-top:12px;">Which model did they take?</label>
+              <label style="margin-top:12px;">Which products did they buy?</label>
               <div class="ex-chips" style="margin-bottom:9px;">
-                ${models.map(m => `<button type="button" class="ex-chip${l.soldModel === m ? ' on' : ''}"
+                ${models.map(m => `<button type="button" class="ex-chip${sold.has(exKey(m)) ? ' on' : ''}"
                    onclick="exSoldPick(this)">${escapeAsk(m)}</button>`).join('')}
               </div>
-              <input type="text" id="exSoldModel" placeholder="or type the model"
+              <input type="text" id="exSoldModel" placeholder="Tap above, or type &mdash; more than one is fine"
                      value="${escapeAsk(l.soldModel)}">
+              <label style="margin-top:12px;">Deal closed at (total)</label>
+              <input type="tel" id="exValue" inputmode="numeric" placeholder="0"
+                     value="${l.dealValue ? l.dealValue : ''}" oninput="exDealHint()">
               <label style="margin-top:12px;">Advance received</label>
               <input type="tel" id="exAdv" inputmode="numeric" placeholder="0"
-                     value="${l.advance ? l.advance : ''}">
+                     value="${l.advance ? l.advance : ''}" oninput="exDealHint()">
+              <p class="ex-note" id="exDealHint" style="margin:7px 0 0;"></p>
+              <label style="margin-top:12px;">Receipt number</label>
+              <input type="text" id="exReceipt" placeholder="Bill or receipt no."
+                     value="${escapeAsk(l.receipt)}">
             </div>
             <label style="margin-top:12px;">Remark</label>
             <input type="text" id="exRemark" placeholder="Optional" value="${escapeAsk(l.dealRemark)}">
@@ -4311,6 +4325,7 @@
           </div>`;
         exSheet(html);
         exDealState = l.deal || 'Open';
+        exDealHint();
     }
 
     let exDealState = 'Open';
@@ -4319,9 +4334,28 @@
         document.querySelectorAll('.ex-dealbtn').forEach(b => b.classList.toggle('on', b === btn));
         document.getElementById('exSold').style.display = exDealState === 'Converted' ? 'block' : 'none';
     }
+    /* More than one thing is sold off one visiting card often enough - a
+       printer and the scanner beside it - so the chips add up rather than
+       replacing each other, and the box below stays editable. */
     function exSoldPick(btn) {
-        document.querySelectorAll('#exSold .ex-chip').forEach(b => b.classList.toggle('on', b === btn));
-        document.getElementById('exSoldModel').value = btn.innerText.trim();
+        btn.classList.toggle('on');
+        const box = document.getElementById('exSoldModel');
+        const typed = box.value.split(/,\s*/).map(x => x.trim()).filter(Boolean);
+        const name = btn.innerText.trim(), k = exKey(name);
+        const kept = typed.filter(x => exKey(x) !== k);
+        box.value = (btn.classList.contains('on') ? kept.concat([name]) : kept).join(', ');
+    }
+    /* Says the balance out loud, because a total typed under the advance by
+       mistake is the one error nobody notices until the money is counted. */
+    function exDealHint() {
+        const n = id => Number(String((document.getElementById(id) || {}).value || '')
+                              .replace(/[^0-9.]/g, '')) || 0;
+        const val = n('exValue'), adv = n('exAdv');
+        const el = document.getElementById('exDealHint');
+        if(!el) return;
+        if(!val && !adv) { el.innerText = ''; return; }
+        if(adv > val && val) { el.innerHTML = '<b style="color:#d63031;">Advance is more than the total.</b>'; return; }
+        el.innerText = val ? 'Balance ' + exMoney(Math.max(0, val - adv)) : 'No total entered yet';
     }
 
     async function exDealSave(leadNo) {
@@ -4329,6 +4363,8 @@
             leadNo: leadNo, pin: exPin, staff: exStaff(), deal: exDealState,
             soldModel: (document.getElementById('exSoldModel') || {}).value || '',
             advance: Number(((document.getElementById('exAdv') || {}).value || '').replace(/[^0-9.]/g, '')) || 0,
+            dealValue: Number(((document.getElementById('exValue') || {}).value || '').replace(/[^0-9.]/g, '')) || 0,
+            receipt: ((document.getElementById('exReceipt') || {}).value || '').trim(),
             remark: (document.getElementById('exRemark') || {}).value || ''
         };
         exCloseSheet();
@@ -4336,7 +4372,8 @@
            because on a hall network waiting for a round trip feels broken. */
         const l = (exMine.leads || []).filter(x => x.leadNo === leadNo)[0];
         if(l) { l.deal = payload.deal; l.soldModel = payload.soldModel;
-                l.advance = payload.advance; l.dealRemark = payload.remark; }
+                l.advance = payload.advance; l.dealValue = payload.dealValue;
+                l.receipt = payload.receipt; l.dealRemark = payload.remark; }
         exRetally();
         exPaintMine();
         try { await apiCall('expo_setDeal', payload); toast('Saved', 'ok'); }
@@ -4350,6 +4387,7 @@
             converted: list.filter(l => l.deal === 'Converted').length,
             lost: list.filter(l => l.deal === 'Lost').length,
             advance: list.reduce((a, l) => a + (l.deal === 'Converted' ? (l.advance || 0) : 0), 0),
+            value: list.reduce((a, l) => a + (l.deal === 'Converted' ? (l.dealValue || 0) : 0), 0),
             thanked: list.filter(l => l.waStatus === 'Sent').length
         };
     }
@@ -4365,6 +4403,7 @@
             <div><b>${t.leads || 0}</b><span>captured</span></div>
             <div><b style="color:#00835f;">${t.converted || 0}</b><span>sold</span></div>
             <div><b>${rate}%</b><span>strike rate</span></div>
+            <div><b>${exMoney(t.value || 0)}</b><span>deal value</span></div>
             <div><b>${exMoney(t.advance || 0)}</b><span>advance</span></div>
             <div><b>${t.thanked || 0}</b><span>thanked</span></div>
             <div><b style="color:#d63031;">${t.lost || 0}</b><span>lost</span></div>
