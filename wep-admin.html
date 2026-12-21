@@ -219,7 +219,7 @@
     .pw-toolbar input { flex: 1; min-width: 180px; padding: 10px 14px; border: 1px solid #dcdde1; border-radius: 8px; font-size: 13px; background: #fff; }
     .pw-toolbar input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(9,132,227,0.12); }
     .pw-tiles { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
-    .pw-tile { flex: 1; min-width: 110px; background: #fff; border: 1px solid #e8eaed; border-top: 3px solid #b2bec3; border-radius: 10px; padding: 12px 14px; }
+    .pw-tile { flex: 1 1 110px; min-width: 110px; background: #fff; border: 1px solid #e8eaed; border-top: 3px solid #b2bec3; border-radius: 10px; padding: 12px 14px; }
     .pw-tile h4 { margin: 0; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: #8d99ae; font-weight: 700; }
     .pw-tile h2 { margin: 5px 0 0 0; font-size: 22px; font-weight: 800; color: #2c3e50; }
 
@@ -1398,7 +1398,7 @@
 <script>
   // ===================== GITHUB API CONFIGURATION =====================
   // PASTE YOUR NEW GOOGLE APPS SCRIPT WEB APP URL HERE:
-  const API_URL = "https://script.google.com/macros/s/AKfycbzZnZx7hmF6FkAtPwJvkqnm4Um34L1i4e-1-cZH6ak_Z4XVRh08008h3KhgvwuIpq13/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbw1eV-acAMO5LMFIbOUDejimXjxwnpDSW3qmERAcrH5AE9Ywxr6JS7V1lZjEU6gz5BR/exec";
 
 
   /* The rail replaces the old menu-first navigation, and keeps the current
@@ -1949,7 +1949,8 @@
           if(st !== 'all' && l.staff !== st) return false;
           if(dy !== 'all' && l.day !== dy) return false;
           if(!q) return true;
-          var blob = [l.name, l.company, l.phone, l.staff, l.interested, l.leadNo, l.email, l.notes]
+          var blob = [l.name, l.company, l.phone, l.staff, l.interested, l.leadNo, l.email,
+                      l.notes, l.soldModel, l.receipt]
                      .filter(Boolean).join(' ').toLowerCase();
           return blob.indexOf(q) > -1 || (qn && blob.replace(/[^0-9a-z]/g, '').indexOf(qn) > -1);
       });
@@ -1966,8 +1967,10 @@
           { label: 'Today', value: EX.leads.filter(function(l) { return l.day === today; }).length, color: '#e8117f' },
           { label: 'Sold', value: EX.leads.filter(function(l) { return l.deal === 'Converted'; }).length,
             color: '#00b894' },
+          { label: 'Deal value', value: exMoney(EX.leads.reduce(function(a, l) {
+              return a + (l.deal === 'Converted' ? (l.dealValue || 0) : 0); }, 0)), color: '#6c5ce7' },
           { label: 'Advance', value: exMoney(EX.leads.reduce(function(a, l) {
-              return a + (l.deal === 'Converted' ? (l.advance || 0) : 0); }, 0)), color: '#6c5ce7' },
+              return a + (l.deal === 'Converted' ? (l.advance || 0) : 0); }, 0)), color: '#8e7cc3' },
           { label: 'Still to thank', value: EX.leads.length - sent,
             color: (EX.leads.length - sent) ? '#e67e22' : '#95a5a6' }
       ]);
@@ -2033,7 +2036,9 @@
             (l.deal === 'Converted'
             ? '<div class="pwq-line" style="color:#00835f; margin-top:5px;"><b>Sold</b> ' +
               (pwEsc(l.soldModel) || '&mdash;') +
+              (l.dealValue ? ' &middot; <b>' + exMoney(l.dealValue) + '</b>' : '') +
               (l.advance ? ' &middot; advance ' + exMoney(l.advance) : '') +
+              (l.receipt ? ' &middot; receipt ' + pwEsc(l.receipt) : '') +
               (l.dealRemark ? '<br>' + pwEsc(l.dealRemark) : '') + '</div>'
             : l.deal === 'Lost'
             ? '<div class="pwq-line" style="color:#d63031; margin-top:5px;">Lost' +
@@ -2102,7 +2107,7 @@
             '<span class="n">' + r.leads + '</span>' +
             '<span class="sold">' + r.converted + ' sold</span>' +
             '<span class="rate">' + rate + '%</span>' +
-            '<span class="adv">' + exMoney(r.advance) + '</span>' +
+            '<span class="adv">' + exMoney(r.value || 0) + '</span>' +
           '</div>';
         }).join('') + '</div>';
   }
@@ -2285,27 +2290,33 @@
 
       var sold    = rows.filter(function(l) { return l.deal === 'Converted'; });
       var advance = sold.reduce(function(a, l) { return a + (Number(l.advance) || 0); }, 0);
+      var value   = sold.reduce(function(a, l) { return a + (Number(l.dealValue) || 0); }, 0);
       var thanked = rows.filter(function(l) { return l.waStatus === 'Sent'; }).length;
       var withNo  = rows.filter(function(l) { return exClean(l.phone).length === 10; }).length;
 
       var byDay = {}, byStaff = {}, want = {}, soldModels = {}, hour = {};
       rows.forEach(function(l) {
           var d = l.day || 'none';
-          if(!byDay[d]) byDay[d] = { leads: 0, sold: 0, advance: 0, thanked: 0 };
+          if(!byDay[d]) byDay[d] = { leads: 0, sold: 0, advance: 0, value: 0, thanked: 0 };
           byDay[d].leads++;
-          if(l.deal === 'Converted') { byDay[d].sold++; byDay[d].advance += Number(l.advance) || 0; }
+          if(l.deal === 'Converted') { byDay[d].sold++;
+              byDay[d].advance += Number(l.advance) || 0;
+              byDay[d].value += Number(l.dealValue) || 0; }
           if(l.waStatus === 'Sent') byDay[d].thanked++;
 
           var s = l.staff || 'Not named';
-          if(!byStaff[s]) byStaff[s] = { leads: 0, sold: 0, advance: 0 };
+          if(!byStaff[s]) byStaff[s] = { leads: 0, sold: 0, advance: 0, value: 0 };
           byStaff[s].leads++;
-          if(l.deal === 'Converted') { byStaff[s].sold++; byStaff[s].advance += Number(l.advance) || 0; }
+          if(l.deal === 'Converted') { byStaff[s].sold++;
+              byStaff[s].advance += Number(l.advance) || 0;
+              byStaff[s].value += Number(l.dealValue) || 0; }
 
           String(l.interested || '').split(/,\s*/).forEach(function(m) {
               m = m.trim(); if(m) want[m] = (want[m] || 0) + 1;
           });
-          if(l.deal === 'Converted' && l.soldModel)
-              soldModels[l.soldModel] = (soldModels[l.soldModel] || 0) + 1;
+          if(l.deal === 'Converted')
+              String(l.soldModel || '').split(/,\s*/).forEach(function(m) {
+                  m = m.trim(); if(m) soldModels[m] = (soldModels[m] || 0) + 1; });
 
           var h = String(l.when || '').match(/(\d{1,2}):\d{2}\s*(AM|PM)/i);
           if(h) {
@@ -2324,7 +2335,8 @@
           { label: 'Leads',       value: axQty(rows.length), color: '#0984e3' },
           { label: 'Sold',        value: axQty(sold.length), color: '#00b894' },
           { label: 'Strike rate', value: rate + '%',         color: '#e8117f' },
-          { label: 'Advance',     value: exMoney(advance),   color: '#6c5ce7' },
+          { label: 'Deal value',  value: exMoney(value),     color: '#6c5ce7' },
+          { label: 'Advance',     value: exMoney(advance),   color: '#8e7cc3' },
           { label: 'Thanked',     value: axQty(thanked) + ' / ' + axQty(withNo),
             color: thanked >= withNo ? '#00b894' : '#e67e22' },
           { label: 'Per day',     value: (rows.length / (dayKeys.length || 1)).toFixed(1),
@@ -2352,10 +2364,15 @@
               a[k] = byStaff[k].sold; return a; }, {}), 12),
               { colour: AX_C[1], alt: 'Sales by staff member' }));
 
-      html += axCard('Advance collected', 'Money taken against the deals closed at the stall.',
+      html += axCard('Who closed how much', 'What each person\'s deals were closed at, in total.',
+          axRows(axTop(Object.keys(byStaff).reduce(function(a, k) {
+              a[k] = byStaff[k].value; return a; }, {}), 12),
+              { money: true, colour: AX_C[3], alt: 'Deal value by staff member' }));
+
+      html += axCard('Advance collected', 'Of that, what was actually taken at the stall.',
           axRows(axTop(Object.keys(byStaff).reduce(function(a, k) {
               a[k] = byStaff[k].advance; return a; }, {}), 12),
-              { money: true, colour: AX_C[3], alt: 'Advance by staff member' }));
+              { money: true, colour: '#8e7cc3', alt: 'Advance by staff member' }));
 
       html += axCard('What people asked about', 'Every model a visitor showed interest in, most asked first.',
           axRows(axTop(want, 12), { colour: AX_C[2], alt: 'Models asked about' }));
@@ -2378,19 +2395,22 @@
       html += '<div class="ax-card" style="margin-top:14px;"><h4>Day by day, in numbers</h4>' +
         '<p class="sub">Same figures as the charts above.</p>' +
         '<div class="ax-scroll"><table class="ax-tbl"><thead><tr><th>Day</th><th class="n">Leads</th><th class="n">Sold</th>' +
-        '<th class="n">Rate</th><th class="n">Advance</th><th class="n">Thanked</th></tr></thead><tbody>' +
+        '<th class="n">Rate</th><th class="n">Deal value</th><th class="n">Advance</th>' +
+        '<th class="n">Thanked</th></tr></thead><tbody>' +
         dayKeys.slice().reverse().map(function(d) {
             var r = byDay[d];
             return '<tr><td>' + pwEsc(exDayName(d === 'none' ? '' : d)) + '</td>' +
               '<td class="n">' + axQty(r.leads) + '</td>' +
               '<td class="n">' + axQty(r.sold) + '</td>' +
               '<td class="n">' + (r.leads ? Math.round(r.sold / r.leads * 100) : 0) + '%</td>' +
+              '<td class="n">' + exMoney(r.value) + '</td>' +
               '<td class="n">' + exMoney(r.advance) + '</td>' +
               '<td class="n">' + axQty(r.thanked) + '</td></tr>';
         }).join('') +
         '<tr style="font-weight:800;"><td>Total</td><td class="n">' + axQty(rows.length) + '</td>' +
         '<td class="n">' + axQty(sold.length) + '</td><td class="n">' + rate + '%</td>' +
-        '<td class="n">' + exMoney(advance) + '</td><td class="n">' + axQty(thanked) + '</td></tr>' +
+        '<td class="n">' + exMoney(value) + '</td><td class="n">' + exMoney(advance) + '</td>' +
+        '<td class="n">' + axQty(thanked) + '</td></tr>' +
         '</tbody></table></div></div>';
 
       host.innerHTML = html;
@@ -2402,7 +2422,8 @@
       var l = EX.leads.filter(function(x) { return x.leadNo === leadNo; })[0];
       if(!l) return;
       var models = (l.interested || '').split(/,\s*/).filter(Boolean);
-      if(l.soldModel && models.indexOf(l.soldModel) < 0) models.push(l.soldModel);
+      (l.soldModel || '').split(/,\s*/).filter(Boolean).forEach(function(m) {
+          if(models.indexOf(m) < 0) models.push(m); });
       Swal.fire({
           title: (l.name || l.company || l.leadNo),
           html: '<div style="text-align:left; font-size:13.5px;">' +
@@ -2414,14 +2435,24 @@
               ['Open','Converted'].map(function(k) {
                 return '<option value="' + k + '"' + (l.deal === k ? ' selected' : '') + '>' +
                        EX_DEAL_NAME[k] + '</option>'; }).join('') + '</select>' +
-            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Model sold</label>' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Products sold ' +
+              '(comma separated)</label>' +
             '<input id="swModel" list="swModels" value="' + pwEsc(l.soldModel || '') +
               '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
               'border:1px solid #dcdde1; font-size:14px;">' +
             '<datalist id="swModels">' + models.map(function(m) {
                 return '<option value="' + pwEsc(m) + '">'; }).join('') + '</datalist>' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Deal closed at ' +
+              '(total)</label>' +
+            '<input id="swValue" inputmode="numeric" value="' + (l.dealValue || '') +
+              '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;">' +
             '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Advance received</label>' +
             '<input id="swAdv" inputmode="numeric" value="' + (l.advance || '') +
+              '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
+              'border:1px solid #dcdde1; font-size:14px;">' +
+            '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Receipt number</label>' +
+            '<input id="swReceipt" value="' + pwEsc(l.receipt || '') +
               '" style="width:100%; margin:6px 0 12px; padding:10px; border-radius:9px; ' +
               'border:1px solid #dcdde1; font-size:14px;">' +
             '<label style="font-weight:700; font-size:12px; color:#7f8fa6;">Remark</label>' +
@@ -2430,19 +2461,25 @@
               'border:1px solid #dcdde1; font-size:14px;"></div>',
           showCancelButton: true, confirmButtonText: 'Save', confirmButtonColor: '#44bd32',
           preConfirm: function() {
+              var num = function(id) {
+                  return Number(String(document.getElementById(id).value).replace(/[^0-9.]/g, '')) || 0; };
               return { deal: document.getElementById('swDeal').value,
                        soldModel: document.getElementById('swModel').value,
-                       advance: Number(String(document.getElementById('swAdv').value).replace(/[^0-9.]/g, '')) || 0,
+                       advance: num('swAdv'), dealValue: num('swValue'),
+                       receipt: document.getElementById('swReceipt').value.trim(),
                        remark: document.getElementById('swRemark').value };
           }
       }).then(function(r) {
           if(!r.isConfirmed || !r.value) return;
           l.deal = r.value.deal; l.soldModel = r.value.soldModel;
-          l.advance = r.value.advance; l.dealRemark = r.value.remark;
+          l.advance = r.value.advance; l.dealValue = r.value.dealValue;
+          l.receipt = r.value.receipt; l.dealRemark = r.value.remark;
           EX.staff = null;
           exRender();
           apiCall('expo_setDeal', { leadNo: leadNo, adminPw: EX_ADMIN_PW, deal: r.value.deal,
-                   soldModel: r.value.soldModel, advance: r.value.advance, remark: r.value.remark })
+                   soldModel: r.value.soldModel, advance: r.value.advance,
+                   dealValue: r.value.dealValue, receipt: r.value.receipt,
+                   remark: r.value.remark })
             .then(function() { exLoad(false); })
             .catch(function(e) { Swal.fire('Error', e.message, 'error'); });
       });
@@ -2492,7 +2529,8 @@
       var list = exView();
       if(!list.length) return Swal.fire('Nothing to export', 'No leads match the current filters.', 'info');
       var cols = ['Lead No','When','Name','Phone','Company','Email','Interested In','Notes',
-                  'Captured By','WhatsApp','Deal','Sold Model','Advance','Deal On','Deal Remark','Card Photo'];
+                  'Captured By','WhatsApp','Deal','Products Sold','Deal Value','Advance',
+                  'Receipt No','Deal On','Deal Remark','Card Photo'];
       var cell = function(v) { return '<Cell><Data ss:Type="String">' + pwEsc(v == null ? '' : v) + '</Data></Cell>'; };
       var xml = '<?xml version="1.0"?><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" ' +
           'xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Worksheet ss:Name="Expo Leads"><Table>' +
@@ -2500,7 +2538,8 @@
           list.map(function(l) {
               return '<Row>' + [l.leadNo, l.when, l.name, l.phone, l.company, l.email, l.interested,
                                 l.notes, l.staff, l.waStatus, EX_DEAL_NAME[l.deal || 'Open'],
-                                l.soldModel, l.advance || '', l.dealAt, l.dealRemark,
+                                l.soldModel, l.dealValue || '', l.advance || '', l.receipt,
+                                l.dealAt, l.dealRemark,
                                 l.photo].map(cell).join('') + '</Row>';
           }).join('') + '</Table></Worksheet></Workbook>';
       var blob = new Blob([xml], { type: 'application/vnd.ms-excel' });
@@ -4704,7 +4743,7 @@
   /* The portal and Code.gs ship together. If the deployed script reports a
      different version (or no version at all), it was saved but never
      redeployed - which shows up as "Unknown action" on newer features. */
-  const EXPECTED_SCRIPT_VERSION = "2026-12-16-sv22";
+  const EXPECTED_SCRIPT_VERSION = "2026-12-21-sv23";
 
   function checkBackendVersion() {
       let box = document.getElementById('backendWarn');
